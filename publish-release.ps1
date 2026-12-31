@@ -12,7 +12,7 @@ if ($CleanVer -notmatch '^\d+\.\d+$') {
 
 $Status = git status --porcelain
 if ($Status) {
-    throw "Working tree đang có thay đổi chưa commit. Hãy commit toàn bộ thay đổi trước khi phát hành!"
+    throw "Working tree đang có thay đổi chưa commit. Hãy commit toàn bộ thay đổi trên nhánh dev trước khi release!"
 }
 
 $Tag = "v$CleanVer"
@@ -21,19 +21,29 @@ if ($ExistingTag) {
     throw "Tag '$Tag' đã tồn tại! Hãy chọn số phiên bản mới hơn."
 }
 
-Write-Host "1/3 Backing up main to private repo..." -ForegroundColor Cyan
-git push private main
-if ($LASTEXITCODE -ne 0) { throw "Push to private failed." }
+$OrigBranch = (git rev-parse --abbrev-ref HEAD).Trim()
 
-Write-Host "2/3 Pushing main to public repo..." -ForegroundColor Cyan
-git push public main
-if ($LASTEXITCODE -ne 0) { throw "Push to public failed." }
+Write-Host "1/4 Backing up dev to private repo..." -ForegroundColor Cyan
+git push private dev
+if ($LASTEXITCODE -ne 0) { throw "Push dev to private failed." }
 
-Write-Host "3/3 Tagging $Tag and triggering GitHub Actions Release..." -ForegroundColor Cyan
+Write-Host "2/4 Merging dev -> main..." -ForegroundColor Cyan
+git checkout main
+if ($LASTEXITCODE -ne 0) { throw "Checkout main failed." }
+
+git merge dev --no-edit
+if ($LASTEXITCODE -ne 0) { throw "Merge dev into main failed." }
+
+Write-Host "3/4 Pushing main & tag $Tag to private and public repos..." -ForegroundColor Cyan
 git tag -a $Tag -m "WslyTelex $Tag"
+git push private main
 git push private $Tag
+git push public main
 git push public $Tag
-if ($LASTEXITCODE -ne 0) { throw "Push tag $Tag to public failed." }
+if ($LASTEXITCODE -ne 0) { throw "Push release $Tag to public failed." }
 
-Write-Host "Done! GitHub Actions is now building & publishing Release $Tag at:" -ForegroundColor Green
+Write-Host "4/4 Returning to dev branch..." -ForegroundColor Cyan
+git checkout $OrigBranch
+
+Write-Host "Done! GitHub Actions is building & publishing Release $Tag:" -ForegroundColor Green
 Write-Host "https://github.com/Whitenessly/WslyTelex/releases/tag/$Tag" -ForegroundColor Green
