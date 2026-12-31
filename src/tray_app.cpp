@@ -165,6 +165,119 @@ enum ControlId : UINT {
     kUpdBtnInstall = 4004,
 };
 
+enum class UiIcon {
+    CheckCircle, // Đóng (vòng tròn + tích dày xanh lá)
+    LogOut,      // Kết thúc (khung cửa + mũi tên thoát đỏ)
+    ChevronUp,   // Thu nhỏ (mũi tên gập lên dày xanh)
+    ChevronDown, // Mở rộng (mũi tên gập xuống dày xanh)
+    Refresh,     // Kiểm tra cập nhật (2 cung mũi tên xoay vòng dày xanh)
+    Reset,       // Đặt lại ảnh tùy chỉnh (cung quay ngược dày)
+    CloseX,      // Xóa mục chọn (dấu X đậm bo đầu tròn đỏ)
+    Sparkles,    // Nạp mẫu sửa lỗi (ngôi sao 4 cánh sắc nét xanh)
+    CheckMark,   // Dấu tích mượt anti-aliased
+};
+
+void draw_vector_icon(HDC hdc, UiIcon icon, int cx, int cy, int size, COLORREF color, float dpi_scale) {
+    Gdiplus::Graphics g(hdc);
+    g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
+    g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHighQuality);
+
+    const float s = static_cast<float>(size) / 16.0f;
+    const float ox = static_cast<float>(cx) - static_cast<float>(size) * 0.5f;
+    const float oy = static_cast<float>(cy) - static_cast<float>(size) * 0.5f;
+    auto pt = [&](float x, float y) { return Gdiplus::PointF(ox + x * s, oy + y * s); };
+
+    Gdiplus::Color col(255, GetRValue(color), GetGValue(color), GetBValue(color));
+    float stroke = std::max(1.85f, 2.15f * dpi_scale);
+    Gdiplus::Pen pen(col, stroke);
+    pen.SetStartCap(Gdiplus::LineCapRound);
+    pen.SetEndCap(Gdiplus::LineCapRound);
+    pen.SetLineJoin(Gdiplus::LineJoinRound);
+
+    switch (icon) {
+        case UiIcon::CheckCircle: {
+            float r = 6.2f * s;
+            g.DrawEllipse(&pen, ox + 8.0f * s - r, oy + 8.0f * s - r, r * 2.0f, r * 2.0f);
+            Gdiplus::PointF ck[3] = {pt(5.2f, 8.2f), pt(7.2f, 10.3f), pt(11.1f, 5.9f)};
+            g.DrawLines(&pen, ck, 3);
+            break;
+        }
+        case UiIcon::LogOut: {
+            // Khung cửa bên trái
+            Gdiplus::PointF door[4] = {pt(6.8f, 2.6f), pt(3.2f, 2.6f), pt(3.2f, 13.4f), pt(6.8f, 13.4f)};
+            g.DrawLines(&pen, door, 4);
+            // Mũi tên thoát hướng sang phải
+            g.DrawLine(&pen, pt(6.8f, 8.0f), pt(13.4f, 8.0f));
+            Gdiplus::PointF arr[3] = {pt(10.3f, 4.9f), pt(13.4f, 8.0f), pt(10.3f, 11.1f)};
+            g.DrawLines(&pen, arr, 3);
+            break;
+        }
+        case UiIcon::ChevronUp: {
+            Gdiplus::Pen thick(col, std::max(2.0f, 2.35f * dpi_scale));
+            thick.SetStartCap(Gdiplus::LineCapRound);
+            thick.SetEndCap(Gdiplus::LineCapRound);
+            thick.SetLineJoin(Gdiplus::LineJoinRound);
+            Gdiplus::PointF ch[3] = {pt(3.4f, 10.2f), pt(8.0f, 5.4f), pt(12.6f, 10.2f)};
+            g.DrawLines(&thick, ch, 3);
+            break;
+        }
+        case UiIcon::ChevronDown: {
+            Gdiplus::Pen thick(col, std::max(2.0f, 2.35f * dpi_scale));
+            thick.SetStartCap(Gdiplus::LineCapRound);
+            thick.SetEndCap(Gdiplus::LineCapRound);
+            thick.SetLineJoin(Gdiplus::LineJoinRound);
+            Gdiplus::PointF ch[3] = {pt(3.4f, 5.8f), pt(8.0f, 10.6f), pt(12.6f, 5.8f)};
+            g.DrawLines(&thick, ch, 3);
+            break;
+        }
+        case UiIcon::Refresh: {
+            float r = 5.4f * s;
+            float rx = ox + 8.0f * s - r;
+            float ry = oy + 8.0f * s - r;
+            // Hai cung tròn xoay vòng + 2 đầu mũi tên rõ nét
+            g.DrawArc(&pen, rx, ry, r * 2.0f, r * 2.0f, 205.0f, 130.0f);
+            g.DrawArc(&pen, rx, ry, r * 2.0f, r * 2.0f, 25.0f, 130.0f);
+            Gdiplus::PointF a1[3] = {pt(11.3f, 2.7f), pt(13.3f, 5.3f), pt(10.1f, 5.9f)};
+            g.DrawLines(&pen, a1, 3);
+            Gdiplus::PointF a2[3] = {pt(4.7f, 13.3f), pt(2.7f, 10.7f), pt(5.9f, 10.1f)};
+            g.DrawLines(&pen, a2, 3);
+            break;
+        }
+        case UiIcon::Reset: {
+            float r = 5.4f * s;
+            float rx = ox + 8.0f * s - r;
+            float ry = oy + 8.0f * s - r;
+            g.DrawArc(&pen, rx, ry, r * 2.0f, r * 2.0f, -135.0f, 275.0f);
+            Gdiplus::PointF a[3] = {pt(3.1f, 2.8f), pt(3.2f, 6.2f), pt(6.6f, 5.8f)};
+            g.DrawLines(&pen, a, 3);
+            break;
+        }
+        case UiIcon::CloseX: {
+            g.DrawLine(&pen, pt(4.2f, 4.2f), pt(11.8f, 11.8f));
+            g.DrawLine(&pen, pt(11.8f, 4.2f), pt(4.2f, 11.8f));
+            break;
+        }
+        case UiIcon::Sparkles: {
+            Gdiplus::SolidBrush br(col);
+            Gdiplus::PointF star[8] = {
+                pt(8.0f, 2.0f), pt(9.5f, 6.5f), pt(14.0f, 8.0f), pt(9.5f, 9.5f),
+                pt(8.0f, 14.0f), pt(6.5f, 9.5f), pt(2.0f, 8.0f), pt(6.5f, 6.5f)
+            };
+            g.FillPolygon(&br, star, 8);
+            break;
+        }
+        case UiIcon::CheckMark: {
+            Gdiplus::Pen thick(col, std::max(1.9f, 2.2f * dpi_scale));
+            thick.SetStartCap(Gdiplus::LineCapRound);
+            thick.SetEndCap(Gdiplus::LineCapRound);
+            thick.SetLineJoin(Gdiplus::LineJoinRound);
+            Gdiplus::PointF ck[3] = {pt(3.2f, 8.4f), pt(6.6f, 11.8f), pt(13.0f, 4.4f)};
+            g.DrawLines(&thick, ck, 3);
+            break;
+        }
+    }
+}
+
 std::wstring u16_to_wide(const std::u16string& s) {
     return std::wstring(s.begin(), s.end());
 }
@@ -1401,18 +1514,16 @@ void TrayApp::draw_owner_button(const DRAWITEMSTRUCT* dis) {
         HGDIOBJ of = SelectObject(hdc, primary ? font_bold_ : font_normal_);
         std::wstring txt = get_window_text_wide(dis->hwndItem);
         if (id == kAcBtnDelete) {
-            SetTextColor(hdc, RGB(239, 68, 68));
-            RECT gr{rc.left + scale(8), rc.top, rc.left + scale(24), rc.bottom};
-            DrawTextW(hdc, L"✕", -1, &gr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            draw_vector_icon(hdc, UiIcon::CloseX, rc.left + scale(16), (rc.top + rc.bottom) / 2,
+                             scale(13), RGB(239, 68, 68), static_cast<float>(dpi_) / 96.0f);
             SetTextColor(hdc, col_text_);
-            RECT tr{rc.left + scale(24), rc.top, rc.right - scale(6), rc.bottom};
+            RECT tr{rc.left + scale(28), rc.top, rc.right - scale(6), rc.bottom};
             DrawTextW(hdc, txt.c_str(), -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         } else if (id == kAcBtnSamples) {
-            SetTextColor(hdc, col_accent_);
-            RECT gr{rc.left + scale(8), rc.top, rc.left + scale(24), rc.bottom};
-            DrawTextW(hdc, L"✦", -1, &gr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            draw_vector_icon(hdc, UiIcon::Sparkles, rc.left + scale(16), (rc.top + rc.bottom) / 2,
+                             scale(14), col_accent_, static_cast<float>(dpi_) / 96.0f);
             SetTextColor(hdc, col_text_);
-            RECT tr{rc.left + scale(24), rc.top, rc.right - scale(6), rc.bottom};
+            RECT tr{rc.left + scale(28), rc.top, rc.right - scale(6), rc.bottom};
             DrawTextW(hdc, txt.c_str(), -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
         } else {
             COLORREF tcol = disabled ? col_muted_ : (primary ? RGB(255, 255, 255) : col_text_);
@@ -1493,26 +1604,25 @@ void TrayApp::draw_owner_button(const DRAWITEMSTRUCT* dis) {
 
         SetBkMode(hdc, TRANSPARENT);
         if (id == kCtrlBtnCloseHide || id == kCtrlBtnExitApp || id == kCtrlBtnExpandToggle) {
-            const wchar_t* glyph = L"✓";
+            UiIcon ico = UiIcon::CheckCircle;
             const wchar_t* text = L"Đóng";
-            COLORREF gcol = RGB(22, 163, 74);
+            COLORREF gcol = RGB(34, 197, 94); // #22C55E xanh lá nổi bật
             if (id == kCtrlBtnExitApp) {
-                glyph = L"↪";
+                ico = UiIcon::LogOut;
                 text = L"Kết thúc";
-                gcol = RGB(220, 38, 38);
+                gcol = dark_active_ ? RGB(248, 113, 113) : RGB(220, 38, 38);
             } else if (id == kCtrlBtnExpandToggle) {
-                glyph = expanded_ ? L"↑" : L"↓";
+                ico = expanded_ ? UiIcon::ChevronUp : UiIcon::ChevronDown;
                 text = expanded_ ? L"Thu nhỏ" : L"Mở rộng";
                 gcol = col_accent_;
             }
 
-            HGDIOBJ of = SelectObject(hdc, font_bold_);
-            SetTextColor(hdc, gcol);
-            RECT gr{rc.left + scale(14), rc.top, rc.left + scale(36), rc.bottom};
-            DrawTextW(hdc, glyph, -1, &gr, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+            draw_vector_icon(hdc, ico, rc.left + scale(26), (rc.top + rc.bottom) / 2,
+                             scale(16), gcol, static_cast<float>(dpi_) / 96.0f);
 
+            HGDIOBJ of = SelectObject(hdc, font_bold_);
             SetTextColor(hdc, is_expand ? col_accent_ : col_text_);
-            RECT tr{rc.left + scale(38), rc.top, rc.right - scale(8), rc.bottom};
+            RECT tr{rc.left + scale(44), rc.top, rc.right - scale(8), rc.bottom};
             DrawTextW(hdc, text, -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
             SelectObject(hdc, of);
         } else {
@@ -1648,11 +1758,8 @@ void TrayApp::draw_owner_button(const DRAWITEMSTRUCT* dis) {
         DeleteObject(br);
         DeleteObject(pen);
 
-        HGDIOBJ of = SelectObject(hdc, font_bold_);
-        SetBkMode(hdc, TRANSPARENT);
-        SetTextColor(hdc, col_muted_);
-        DrawTextW(hdc, L"↺", -1, &rc, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        SelectObject(hdc, of);
+        draw_vector_icon(hdc, UiIcon::Reset, (rc.left + rc.right) / 2, (rc.top + rc.bottom) / 2,
+                         scale(15), col_text_, static_cast<float>(dpi_) / 96.0f);
         return;
     }
 
@@ -2481,10 +2588,8 @@ void TrayApp::paint_tray_menu(HDC target_dc) {
     DrawTextW(hdc, vi ? L"Chế độ Tiếng Việt" : L"Chế độ Tiếng Anh", -1, &r_mode,
               DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     if (vi) {
-        SelectObject(hdc, font_bold_);
-        SetTextColor(hdc, col_accent_);
-        RECT r_ck{cw - scale(30), scale(42), cw - scale(14), scale(74)};
-        DrawTextW(hdc, L"✓", -1, &r_ck, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        draw_vector_icon(hdc, UiIcon::CheckMark, cw - scale(22), scale(58),
+                         scale(14), col_accent_, static_cast<float>(dpi_) / 96.0f);
     }
 
     draw_divider(80);
@@ -2554,10 +2659,8 @@ void TrayApp::paint_tray_menu(HDC target_dc) {
     if (tray_menu_hover_ == kTmCheckUpdate) {
         draw_row_bg(8, 177, kTrayMenuWidth - 16, 30, hover_bg, hover_bg);
     }
-    SelectObject(hdc, font_bold_);
-    SetTextColor(hdc, col_accent_);
-    RECT r_ui{scale(14), scale(177), scale(34), scale(207)};
-    DrawTextW(hdc, L"↻", -1, &r_ui, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    draw_vector_icon(hdc, UiIcon::Refresh, scale(24), scale(192),
+                     scale(15), col_accent_, static_cast<float>(dpi_) / 96.0f);
     SelectObject(hdc, font_normal_);
     SetTextColor(hdc, col_text_);
     RECT r_upd{scale(40), scale(177), cw - scale(14), scale(207)};
@@ -2571,10 +2674,8 @@ void TrayApp::paint_tray_menu(HDC target_dc) {
     if (exit_hov) {
         draw_row_bg(8, 219, kTrayMenuWidth - 16, 32, exit_hover_bg, exit_hover_bg);
     }
-    SelectObject(hdc, font_bold_);
-    SetTextColor(hdc, exit_col);
-    RECT r_ei{scale(14), scale(219), scale(34), scale(251)};
-    DrawTextW(hdc, L"↪", -1, &r_ei, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    draw_vector_icon(hdc, UiIcon::LogOut, scale(24), scale(235),
+                     scale(15), exit_col, static_cast<float>(dpi_) / 96.0f);
     SelectObject(hdc, font_normal_);
     SetTextColor(hdc, exit_hov ? exit_col : col_text_);
     RECT r_ex{scale(40), scale(219), cw - scale(14), scale(251)};
