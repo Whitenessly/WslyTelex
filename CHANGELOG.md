@@ -9,6 +9,13 @@
 
 ## Local Development
 
+### [1.0.5] — Local Dev
+- Thay thế toàn bộ các ký tự biểu tượng mảnh bằng **bộ icon vector GDI+ nét dày, bo đầu tròn** (`CheckCircle`, `LogOut`, `ChevronUp/Down`, `RefreshCw`, `CloseX`, `Sparkles`, `Reset`, `CheckMark`) sắc nét ở mọi mức DPI trên cả cửa sổ chính, hộp thoại sửa lỗi và menu khay hệ thống.
+
+### [1.0.4] — Local Dev
+- Thiết kế lại **menu chuột phải khay hệ thống** siêu gọn (~252 × 258px), đồng bộ 100% Dark / Light / Auto Theme theo cửa sổ chính, bo góc Windows 11, chọn nhanh phím chuyển trên 1 hàng (`Ctrl+Shift | Win+Space | Alt+Z`).
+- Tách riêng thông tin bản Release (`WSLY_IS_RELEASE=1`) với bản Dev local (`(Dev)`), và lọc Release Notes chỉ lấy từ mục `### [vX.X]` khi phát hành.
+
 ### [1.0.3] — Local Dev
 - Thêm hệ thống **Check for Update** trực tiếp từ GitHub Releases (`Whitenessly/WslyTelex`) bằng WinHTTP HTTPS.
 - Hộp thoại cập nhật đồng bộ Dark/Light Theme với 3 lựa chọn: **Cập nhật ngay** (tự tải `.exe`, thay thế và khởi động lại), **Nhắc sau**, và **Bỏ qua bản này**.

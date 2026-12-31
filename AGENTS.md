@@ -15,7 +15,8 @@ Mọi phiên làm việc trong dự án **WslyTelex** PHẢI tuân thủ các ng
 
 ## 2. Quy ước phiên bản (Versioning)
 - **Bản phát hành công khai (GitHub Release)**: định dạng **`x.x`** (ví dụ: `1.0`, `1.1`, `1.2`, `2.0`).
-- **Bản phát triển tại máy (Local Dev)**: định dạng **`x.x.x`** (hiện tại trong `src/version.h`, ví dụ: `1.0.3`).
+- **Bản phát triển tại máy (Local Dev)**: định dạng **`x.x.x`** (trong `src/version.h`, ví dụ: `1.0.5`).
+- **Tự động tăng số patch Local Dev**: Mỗi lần hoàn thành và lưu một đợt tính năng/cập nhật mới lên nhánh `dev` (`private/dev`), PHẢI tăng chữ số thứ 3 (`WSLY_VER_PATCH` & `WSLY_VER_TOKEN` trong `src/version.h`) và ghi lại thay đổi tương ứng trong `CHANGELOG.md` trước khi build & push lên `private/dev`.
 - **Bản Release không lộ thông tin Dev**:
   - Khi build Release (`.\build.ps1 -Version "x.x"`), cờ `WSLY_IS_RELEASE=1` được bật: hộp thoại **Thông tin** chỉ hiển thị phiên bản Release (`WslyTelex vX.X`), không hiển thị bất kỳ nhãn hay thông tin bản dev nào.
   - Release Notes trên GitHub chỉ lấy từ mục `### [vX.X]` tương ứng trong `CHANGELOG.md`.

@@ -34,7 +34,9 @@ if ($Version) {
     $VerDefinesCpp = $VerDefinesRc
     Write-Host "Target version override: v$CleanVer" -ForegroundColor Yellow
 } else {
-    Write-Host "Target version: local default from src/version.h (v1.0.3)" -ForegroundColor Cyan
+    $VerHeader = Get-Content (Join-Path $Root "src\version.h") -Raw
+    $LocalVer = if ($VerHeader -match 'WSLY_VER_TOKEN\s+([0-9.]+)') { $Matches[1] } else { "dev" }
+    Write-Host "Target version: local default from src/version.h (v$LocalVer)" -ForegroundColor Cyan
 }
 
 Write-Host "Compiling manifest, version info, and icon resources..." -ForegroundColor Cyan

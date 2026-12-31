@@ -2,7 +2,7 @@
 
 // Quy tắc phiên bản:
 // - Bản Release trên GitHub: x.x   (ví dụ: 1.0, 1.1, 1.2) -> WSLY_IS_RELEASE = 1
-// - Bản Local trên máy dev:  x.x.x (hiện tại: 1.0.3)      -> WSLY_IS_RELEASE = 0
+// - Bản Local trên máy dev:  x.x.x (hiện tại: 1.0.5)      -> WSLY_IS_RELEASE = 0
 
 #define WSLY_STR_IMPL(x) #x
 #define WSLY_STR(x) WSLY_STR_IMPL(x)
@@ -22,11 +22,11 @@
 #endif
 
 #ifndef WSLY_VER_PATCH
-#define WSLY_VER_PATCH 3
+#define WSLY_VER_PATCH 5
 #endif
 
 #ifndef WSLY_VER_TOKEN
-#define WSLY_VER_TOKEN 1.0.3
+#define WSLY_VER_TOKEN 1.0.5
 #endif
 
 #define WSLY_VERSION_STR  WSLY_STR(WSLY_VER_TOKEN)
