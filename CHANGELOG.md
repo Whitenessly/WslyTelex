@@ -9,6 +9,13 @@
 
 ## Local Development
 
+### [1.0.5] — Local Dev
+- Thay thế toàn bộ các ký tự biểu tượng mảnh bằng **bộ icon vector GDI+ nét dày, bo đầu tròn** (`CheckCircle`, `LogOut`, `ChevronUp/Down`, `RefreshCw`, `CloseX`, `Sparkles`, `Reset`, `CheckMark`) sắc nét ở mọi mức DPI trên cả cửa sổ chính, hộp thoại sửa lỗi và menu khay hệ thống.
+
+### [1.0.4] — Local Dev
+- Thiết kế lại **menu chuột phải khay hệ thống** siêu gọn (~252 × 258px), đồng bộ 100% Dark / Light / Auto Theme theo cửa sổ chính, bo góc Windows 11, chọn nhanh phím chuyển trên 1 hàng (`Ctrl+Shift | Win+Space | Alt+Z`).
+- Tách riêng thông tin bản Release (`WSLY_IS_RELEASE=1`) với bản Dev local (`(Dev)`), và lọc Release Notes chỉ lấy từ mục `### [vX.X]` khi phát hành.
+
 ### [1.0.3] — Local Dev
 - Thêm hệ thống **Check for Update** trực tiếp từ GitHub Releases (`Whitenessly/WslyTelex`) bằng WinHTTP HTTPS.
 - Hộp thoại cập nhật đồng bộ Dark/Light Theme với 3 lựa chọn: **Cập nhật ngay** (tự tải `.exe`, thay thế và khởi động lại), **Nhắc sau**, và **Bỏ qua bản này**.
@@ -28,6 +35,11 @@
 ---
 
 ## GitHub Releases
+
+### [v1.1] — Menu khay hệ thống mới & Bộ icon vector sắc nét
+- Thiết kế lại **menu chuột phải khay hệ thống** siêu gọn (~252 × 258px), đồng bộ 100% **Dark / Light / Auto Theme** theo cửa sổ chính, bo góc Windows 11, chọn nhanh phím chuyển ngay trên 1 hàng (`Ctrl+Shift | Win+Space | Alt+Z`).
+- Nâng cấp toàn bộ biểu tượng hành động (`Đóng`, `Kết thúc`, `Thu nhỏ / Mở rộng`, `Kiểm tra cập nhật`, `Xóa`, `Nạp mẫu`, `Đặt lại`) sang **vector GDI+ nét dày bo tròn** sắc nét ở mọi mức DPI.
+- Tách sạch thông tin hộp thoại `Thông tin` và ghi chú phát hành riêng cho bản Release.
 
 ### [v1.0] — Bản phát hành chính thức đầu tiên
 - Ra mắt bộ gõ **WslyTelex** bản 1 file `.exe` duy nhất (C++17 Win32 Native, link tĩnh, không phụ thuộc runtime).

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (x.x, e.g. 1.0)'
+        description: 'Release version (x.x, e.g. 1.1)'
         required: true
-        default: '1.0'
+        default: '1.1'
 
 permissions:
   contents: write
@@ -21,7 +21,7 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Resolve version
+      - name: Resolve version and extract release notes
         id: ver
         shell: pwsh
         run: |
@@ -33,6 +33,23 @@ jobs:
           echo "version=$v" >> $env:GITHUB_OUTPUT
           echo "tag=v$v" >> $env:GITHUB_OUTPUT
 
+          # Chỉ trích phần Release Notes của phiên bản vX.X trong CHANGELOG.md (không lộ thông tin bản dev)
+          $notesFile = "dist\release_notes.md"
+          New-Item -ItemType Directory -Path "dist" -Force | Out-Null
+          $extracted = ""
+          if (Test-Path "CHANGELOG.md") {
+            $content = Get-Content "CHANGELOG.md" -Raw -Encoding UTF8
+            $pattern = "(?ms)^### \[v$([regex]::Escape($v))\][^\r\n]*\r?\n(.*?)(?=^### |^## |\z)"
+            $m = [regex]::Match($content, $pattern)
+            if ($m.Success) {
+              $extracted = $m.Groups[1].Value.Trim()
+            }
+          }
+          if (-not $extracted) {
+            $extracted = "Bản phát hành chính thức WslyTelex v$v."
+          }
+          Set-Content -Path $notesFile -Value $extracted -Encoding UTF8
+
       - name: Build single-file WslyTelex.exe
         shell: pwsh
         run: |
@@ -43,5 +60,5 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: WslyTelex ${{ steps.ver.outputs.tag }}
+          body_path: dist/release_notes.md
           files: dist/WslyTelex.exe
-          generate_release_notes: true

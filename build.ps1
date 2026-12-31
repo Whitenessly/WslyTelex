@@ -23,7 +23,9 @@ if ($Version) {
     $Min = if ($Parts.Length -ge 2 -and $Parts[1] -match '^\d+$') { [int]$Parts[1] } else { 0 }
     $Pat = if ($Parts.Length -ge 3 -and $Parts[2] -match '^\d+$') { [int]$Parts[2] } else { 0 }
 
+    $IsRelease = if ($CleanVer -match '^\d+\.\d+$') { 1 } else { 0 }
     $VerDefinesRc = @(
+        "-DWSLY_IS_RELEASE=$IsRelease",
         "-DWSLY_VER_MAJOR=$Maj",
         "-DWSLY_VER_MINOR=$Min",
         "-DWSLY_VER_PATCH=$Pat",
@@ -32,7 +34,9 @@ if ($Version) {
     $VerDefinesCpp = $VerDefinesRc
     Write-Host "Target version override: v$CleanVer" -ForegroundColor Yellow
 } else {
-    Write-Host "Target version: local default from src/version.h (v1.0.3)" -ForegroundColor Cyan
+    $VerHeader = Get-Content (Join-Path $Root "src\version.h") -Raw
+    $LocalVer = if ($VerHeader -match 'WSLY_VER_TOKEN\s+([0-9.]+)') { $Matches[1] } else { "dev" }
+    Write-Host "Target version: local default from src/version.h (v$LocalVer)" -ForegroundColor Cyan
 }
 
 Write-Host "Compiling manifest, version info, and icon resources..." -ForegroundColor Cyan
