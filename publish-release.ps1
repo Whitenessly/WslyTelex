@@ -61,5 +61,5 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "4/4 Returning to dev branch..." -ForegroundColor Cyan
 git checkout $OrigBranch
 
-Write-Host "Done! GitHub Actions is building & publishing Release $Tag:" -ForegroundColor Green
+Write-Host "Done! GitHub Actions is building & publishing Release ${Tag}:" -ForegroundColor Green
 Write-Host "https://github.com/Whitenessly/WslyTelex/releases/tag/$Tag" -ForegroundColor Green
