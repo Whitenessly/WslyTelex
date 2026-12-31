@@ -7,8 +7,8 @@ Mọi phiên làm việc trong dự án **WslyTelex** PHẢI tuân thủ các ng
   - `private`: `https://github.com/Whitenessly/WslyTelex-dev.git` (repo kín dùng để phát triển và backup).
   - `public`: `https://github.com/Whitenessly/WslyTelex.git` (repo công khai chỉ dùng cho bản phát hành Release).
 - **Làm việc hằng ngày**:
-  - Mọi chỉnh sửa, tính năng mới, sửa lỗi đều thực hiện ở local trên nhánh **`dev`**.
-  - Khi lưu/đẩy code lên Git, **CHỈ push lên `private/dev`** (`git push private dev` hoặc `git push`).
+  - Mọi chỉnh sửa, tính năng mới, sửa lỗi đều thực hiện và build ở local trên nhánh **`dev`**.
+  - **CHỈ commit & push lên `private/dev`** (`git push private dev`) **khi người dùng yêu cầu lưu** rõ ràng — không tự ý commit/push sau mỗi lần chỉnh sửa.
   - **TUYỆT ĐỐI KHÔNG** push nhánh, commit hay tag lên remote `public` nếu người dùng không yêu cầu **release** rõ ràng.
 - **Tách tệp dev khỏi Release**:
   - `AGENTS.md` được lưu và đẩy lên `private/dev`, nhưng **không được đưa vào nhánh `main` / repo `public`**.
