@@ -1883,8 +1883,13 @@ void TrayApp::hide_main_window() {
 }
 
 void TrayApp::show_about_dialog() {
+#if WSLY_IS_RELEASE
+    std::wstring ver_header = std::wstring(L"WslyTelex v") + WSLY_VERSION_WSTR;
+#else
+    std::wstring ver_header = std::wstring(L"WslyTelex v") + WSLY_VERSION_WSTR + L" (Dev)";
+#endif
     std::wstring msg =
-        std::wstring(L"WslyTelex v") + WSLY_VERSION_WSTR + L" — Bộ gõ Tiếng Việt Telex Zero-Latency\n\n"
+        ver_header + L" — Bộ gõ Tiếng Việt Telex Zero-Latency\n\n"
         L"• Passive Buffer: giữ từ đang gõ khi chuyển E → V (vd: 'la' → 'lắm')\n"
         L"• Space-Backspace Recall: gõ 'lai ', xóa cách rồi bấm 'j' → 'lại'\n"
         L"• Zero-Latency Pass-Through: giữ nguyên gợi ý thanh URL (y + Enter → YouTube)\n"

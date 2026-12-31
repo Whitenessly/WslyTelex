@@ -23,7 +23,9 @@ if ($Version) {
     $Min = if ($Parts.Length -ge 2 -and $Parts[1] -match '^\d+$') { [int]$Parts[1] } else { 0 }
     $Pat = if ($Parts.Length -ge 3 -and $Parts[2] -match '^\d+$') { [int]$Parts[2] } else { 0 }
 
+    $IsRelease = if ($CleanVer -match '^\d+\.\d+$') { 1 } else { 0 }
     $VerDefinesRc = @(
+        "-DWSLY_IS_RELEASE=$IsRelease",
         "-DWSLY_VER_MAJOR=$Maj",
         "-DWSLY_VER_MINOR=$Min",
         "-DWSLY_VER_PATCH=$Pat",
