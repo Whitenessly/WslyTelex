@@ -1,0 +1,32 @@
+#include "version.h"
+
+101 ICON "../assets/logo_1_rainbow.ico"
+102 ICON "../assets/logo_2_bw.ico"
+103 ICON "../assets/logo_3_teal.ico"
+104 ICON "../assets/logo_4_gray.ico"
+1 24 "WslyTelex.manifest"
+
+1 VERSIONINFO
+FILEVERSION WSLY_VER_MAJOR,WSLY_VER_MINOR,WSLY_VER_PATCH,0
+PRODUCTVERSION WSLY_VER_MAJOR,WSLY_VER_MINOR,WSLY_VER_PATCH,0
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Whitenessly"
+            VALUE "FileDescription", "WslyTelex - Zero-Latency Vietnamese Telex IME"
+            VALUE "FileVersion", WSLY_VERSION_STR
+            VALUE "InternalName", "WslyTelex"
+            VALUE "OriginalFilename", "WslyTelex.exe"
+            VALUE "ProductName", "WslyTelex"
+            VALUE "ProductVersion", WSLY_VERSION_STR
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

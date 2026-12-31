@@ -1,0 +1,13 @@
+# Compiled binaries & build artifacts
+WslyTelex.exe
+WslyTelex.exe.update
+dist/
+*.o
+*.obj
+*.tmp
+
+# Local user configuration
+WslyTelex.ini
+
+# Legacy / local reference folders
+unikey*/

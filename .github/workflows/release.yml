@@ -1,0 +1,47 @@
+name: Build and Release WslyTelex
+
+on:
+  push:
+    tags:
+      - 'v*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (x.x, e.g. 1.0)'
+        required: true
+        default: '1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $v = "${{ github.event.inputs.version }}".TrimStart('v', 'V')
+          } else {
+            $v = "${{ github.ref_name }}".TrimStart('v', 'V')
+          }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+          echo "tag=v$v" >> $env:GITHUB_OUTPUT
+
+      - name: Build single-file WslyTelex.exe
+        shell: pwsh
+        run: |
+          .\build.ps1 -Version "${{ steps.ver.outputs.version }}" -Output ".\dist\WslyTelex.exe"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: WslyTelex ${{ steps.ver.outputs.tag }}
+          files: dist/WslyTelex.exe
+          generate_release_notes: true
