@@ -41,12 +41,14 @@ private:
     static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK AutoCorrectProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK UpdateDialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+    static LRESULT CALLBACK TrayMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK AutoCorrectListProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
                                                 UINT_PTR uIdSubclass, DWORD_PTR dwRefData);
 
     LRESULT handle_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     LRESULT handle_autocorrect_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     LRESULT handle_update_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+    LRESULT handle_tray_menu_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
     void create_main_controls();
     void update_layout_for_expand_state();
@@ -66,6 +68,9 @@ private:
     void paint_main_window(HDC hdc);
     void paint_autocorrect_window(HDC hdc);
     void paint_update_window(HDC hdc);
+    void paint_tray_menu(HDC hdc);
+    int hit_test_tray_menu(int x, int y) const;
+    void close_tray_menu();
     void draw_owner_button(const DRAWITEMSTRUCT* dis);
     void draw_autocorrect_item(const DRAWITEMSTRUCT* dis);
     void draw_custom_check(HDC hdc, const RECT& rc, const wchar_t* text, bool checked, bool pressed);
@@ -111,6 +116,9 @@ private:
     HWND hwnd_ = nullptr;
     HWND ac_hwnd_ = nullptr;
     HWND upd_hwnd_ = nullptr;
+    HWND tray_menu_hwnd_ = nullptr;
+    int tray_menu_hover_ = -1;
+    bool tray_menu_tracking_ = false;
     UINT taskbar_created_msg_ = 0;
 
     int dpi_ = 96;
