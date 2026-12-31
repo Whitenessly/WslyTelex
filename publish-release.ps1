@@ -27,12 +27,25 @@ Write-Host "1/4 Backing up dev to private repo..." -ForegroundColor Cyan
 git push private dev
 if ($LASTEXITCODE -ne 0) { throw "Push dev to private failed." }
 
-Write-Host "2/4 Merging dev -> main..." -ForegroundColor Cyan
+Write-Host "2/4 Merging dev -> main (excluding dev-only AGENTS.md from public release)..." -ForegroundColor Cyan
 git checkout main
 if ($LASTEXITCODE -ne 0) { throw "Checkout main failed." }
 
-git merge dev --no-edit
-if ($LASTEXITCODE -ne 0) { throw "Merge dev into main failed." }
+git merge --no-commit --no-ff dev
+if ($LASTEXITCODE -ne 0) {
+    git merge --abort 2>$null
+    git checkout $OrigBranch
+    throw "Merge dev into main failed."
+}
+
+# Đảm bảo AGENTS.md chỉ tồn tại ở nhánh dev (private), không bao giờ lọt vào main / public release
+git rm -f --ignore-unmatch AGENTS.md | Out-Null
+
+git commit -m "Release $Tag"
+if ($LASTEXITCODE -ne 0) {
+    git checkout $OrigBranch
+    throw "Commit release $Tag on main failed."
+}
 
 Write-Host "3/4 Pushing main & tag $Tag to private and public repos..." -ForegroundColor Cyan
 git tag -a $Tag -m "WslyTelex $Tag"
@@ -40,7 +53,10 @@ git push private main
 git push private $Tag
 git push public main
 git push public $Tag
-if ($LASTEXITCODE -ne 0) { throw "Push release $Tag to public failed." }
+if ($LASTEXITCODE -ne 0) {
+    git checkout $OrigBranch
+    throw "Push release $Tag to public failed."
+}
 
 Write-Host "4/4 Returning to dev branch..." -ForegroundColor Cyan
 git checkout $OrigBranch
