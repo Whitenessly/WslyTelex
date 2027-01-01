@@ -2,6 +2,10 @@
 
 Lịch sử các mốc phát triển tại máy (nhánh `dev`, định dạng `x.x.x`). Tệp này chỉ lưu trên `private/dev` và được tự động loại bỏ khi phát hành lên repo Public.
 
+### [1.1.2] — Local Dev
+- **Thu gọn mục Phím chuyển trong menu chuột phải khay hệ thống thành 1 dòng + tab con bên cạnh**: Rê chuột vào dòng `Phím chuyển` (có icon bàn phím nét dày + badge phím đang chọn + mũi tên `›`) sẽ mở bảng con bên cạnh (tự lật trái/phải theo mép màn hình) để chọn nhanh 1 trong 3 phím tắt (`Ctrl + Shift`, `Win + Space`, `Alt + Z`).
+- **Đồng bộ vị trí cửa sổ Bảng tự sửa lỗi & gõ tắt**: Luôn căn theo khung mở rộng của cửa sổ chính để vị trí xuất hiện khi menu thu gọn khớp hoàn toàn với lúc menu mở rộng.
+
 ### [1.1.1] — Local Dev
 - **Sửa lỗi xóa lùi về từ trước bị mất gõ tiếng Việt**: Khi gõ nhanh sai chính tả và đã bỏ qua từ sau (ví dụ `"muoons cái"`), xóa lùi bằng `Backspace` hoặc `Ctrl + Backspace` về tiền tố hợp lệ (`"mu"`) sẽ tự động mở khóa lại bộ gõ để gõ tiếp thành `"muốn"`.
 - **Sửa lỗi nhân đôi chữ trên thanh địa chỉ Opera GX / trình duyệt Chromium** (ví dụ gõ `"coong"` thành `"coông"`): Áp dụng cơ chế xóa bôi đen gợi ý bằng `U+202F` (Narrow No-Break Space) + `Backspace` trên toàn bộ cửa sổ trình duyệt khi bật *Sửa lỗi gợi ý thanh URL trình duyệt*, hoạt động cả khi trình duyệt không lộ UIA/MSAA và không gây nộp từ / nhảy Markdown ở web editor.
