@@ -18,11 +18,11 @@
 #endif
 
 #ifndef WSLY_VER_PATCH
-#define WSLY_VER_PATCH 2
+#define WSLY_VER_PATCH 3
 #endif
 
 #ifndef WSLY_VER_TOKEN
-#define WSLY_VER_TOKEN 1.1.2
+#define WSLY_VER_TOKEN 1.1.3
 #endif
 
 #define WSLY_VERSION_STR  WSLY_STR(WSLY_VER_TOKEN)

@@ -2,6 +2,9 @@
 
 Lịch sử các mốc phát triển tại máy (nhánh `dev`, định dạng `x.x.x`). Tệp này chỉ lưu trên `private/dev` và được tự động loại bỏ khi phát hành lên repo Public.
 
+### [1.1.3] — Local Dev
+- **Giữ cửa sổ Bảng điều khiển ở phía trước khi đóng cửa sổ con**: Chủ động đưa `hwnd_` lên `HWND_TOP` + `SetForegroundWindow` / `SetActiveWindow` trước khi hủy cửa sổ **Bảng tự sửa lỗi & gõ tắt** hoặc **Hộp thoại cập nhật**, khắc phục lỗi cửa sổ chính bị đẩy xuống sau các app khác sau khi `Alt + Tab`.
+
 ### [1.1.2] — Local Dev
 - **Thu gọn mục Phím chuyển trong menu chuột phải khay hệ thống thành 1 dòng + tab con bên cạnh**: Rê chuột vào dòng `Phím chuyển` (có icon bàn phím nét dày + badge phím đang chọn + mũi tên `›`) sẽ mở bảng con bên cạnh (tự lật trái/phải theo mép màn hình) để chọn nhanh 1 trong 3 phím tắt (`Ctrl + Shift`, `Win + Space`, `Alt + Z`).
 - **Đồng bộ vị trí cửa sổ Bảng tự sửa lỗi & gõ tắt**: Luôn căn theo khung mở rộng của cửa sổ chính để vị trí xuất hiện khi menu thu gọn khớp hoàn toàn với lúc menu mở rộng.

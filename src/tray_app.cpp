@@ -3344,6 +3344,12 @@ LRESULT TrayApp::handle_update_message(HWND hwnd, UINT msg, WPARAM wParam, LPARA
             return TRUE;
         case WM_CLOSE:
             if (update_downloading_.load()) return 0; // Đang tải không đóng ngang
+            if (hwnd_ && IsWindow(hwnd_) && IsWindowVisible(hwnd_)) {
+                if (IsIconic(hwnd_)) ShowWindow(hwnd_, SW_RESTORE);
+                SetWindowPos(hwnd_, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                SetForegroundWindow(hwnd_);
+                SetActiveWindow(hwnd_);
+            }
             DestroyWindow(hwnd);
             return 0;
         case WM_COMMAND: {
@@ -3353,14 +3359,14 @@ LRESULT TrayApp::handle_update_message(HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 return 0;
             } else if (id == kUpdBtnLater || id == IDCANCEL) {
                 if (!update_downloading_.load()) {
-                    DestroyWindow(hwnd);
+                    SendMessageW(hwnd, WM_CLOSE, 0, 0);
                 }
                 return 0;
             } else if (id == kUpdBtnSkip) {
                 if (!update_downloading_.load()) {
                     skipped_update_version_ = pending_update_.latest_version;
                     save_settings();
-                    DestroyWindow(hwnd);
+                    SendMessageW(hwnd, WM_CLOSE, 0, 0);
                 }
                 return 0;
             }
@@ -3441,11 +3447,23 @@ LRESULT TrayApp::handle_autocorrect_message(HWND hwnd, UINT msg, WPARAM wParam, 
                 load_sample_autocorrect_rules();
                 return 0;
             } else if (id == kAcBtnClose || id == IDCANCEL) {
-                DestroyWindow(hwnd);
+                SendMessageW(hwnd, WM_CLOSE, 0, 0);
                 return 0;
             }
             break;
         }
+
+        case WM_CLOSE:
+            // Kích hoạt và đưa cửa sổ chính lên trước TRƯỚC khi hủy cửa sổ con
+            // để tránh lỗi Win32 đẩy cửa sổ cha xuống sau các app khác sau khi Alt+Tab.
+            if (hwnd_ && IsWindow(hwnd_) && IsWindowVisible(hwnd_)) {
+                if (IsIconic(hwnd_)) ShowWindow(hwnd_, SW_RESTORE);
+                SetWindowPos(hwnd_, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                SetForegroundWindow(hwnd_);
+                SetActiveWindow(hwnd_);
+            }
+            DestroyWindow(hwnd);
+            return 0;
 
         case WM_DESTROY:
             ac_hwnd_ = nullptr;
