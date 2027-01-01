@@ -32,14 +32,17 @@ git checkout main
 if ($LASTEXITCODE -ne 0) { throw "Checkout main failed." }
 
 git merge --no-commit --no-ff dev
-if ($LASTEXITCODE -ne 0) {
-    git merge --abort 2>$null
-    git checkout $OrigBranch
-    throw "Merge dev into main failed."
-}
 
 # Đảm bảo các tệp chỉ dành cho dev không bao giờ lọt vào main / public release
+# (đồng thời tự động giải quyết xung đột modify/delete nếu các tệp này được sửa trên dev)
 git rm -f --ignore-unmatch AGENTS.md CHANGELOG_DEV.md publish-release.ps1 | Out-Null
+
+$RemainingConflicts = git diff --name-only --diff-filter=U
+if ($RemainingConflicts) {
+    git merge --abort 2>$null
+    git checkout $OrigBranch
+    throw "Merge dev into main failed with unresolved conflicts: $RemainingConflicts"
+}
 
 git commit -m "Release $Tag"
 if ($LASTEXITCODE -ne 0) {
