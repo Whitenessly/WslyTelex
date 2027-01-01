@@ -49,6 +49,9 @@ public:
     // Gọi khi người dùng tự bấm phím Backspace (cho phím BS đi qua, chỉ đồng bộ lại buffer).
     void on_user_backspace();
 
+    // Gọi khi người dùng bấm Ctrl+Backspace (xóa nhanh 1 từ mà vẫn giữ lịch sử các từ trước).
+    void on_user_ctrl_backspace();
+
     // Xử lý một ký tự chữ cái ASCII (A-Z, a-z).
     // Trả về hướng dẫn: pass-through (modified=false) hoặc minimal-diff replace (modified=true).
     KeyProcessResult process_alpha(char ch);
@@ -110,7 +113,7 @@ private:
     KeyProcessResult restore_to_raw(char input_ch);
 
     std::u16string render_letters() const;
-    void reparse_from_display();
+    bool reparse_from_display();
 
     // Cấu trúc âm tiết tiếng Việt
     struct SyllableParts {

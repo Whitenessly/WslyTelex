@@ -33,7 +33,7 @@ jobs:
           echo "version=$v" >> $env:GITHUB_OUTPUT
           echo "tag=v$v" >> $env:GITHUB_OUTPUT
 
-          # Chỉ trích phần Release Notes của phiên bản vX.X trong CHANGELOG.md (không lộ thông tin bản dev)
+          # Trích phần Release Notes của phiên bản vX.X trong CHANGELOG.md
           $notesFile = "dist\release_notes.md"
           New-Item -ItemType Directory -Path "dist" -Force | Out-Null
           $extracted = ""

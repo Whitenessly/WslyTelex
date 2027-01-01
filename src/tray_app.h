@@ -42,6 +42,7 @@ private:
     static LRESULT CALLBACK AutoCorrectProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK UpdateDialogProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK TrayMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+    static LRESULT CALLBACK TraySubMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     static LRESULT CALLBACK AutoCorrectListProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
                                                 UINT_PTR uIdSubclass, DWORD_PTR dwRefData);
 
@@ -49,6 +50,7 @@ private:
     LRESULT handle_autocorrect_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     LRESULT handle_update_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
     LRESULT handle_tray_menu_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+    LRESULT handle_tray_submenu_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
     void create_main_controls();
     void update_layout_for_expand_state();
@@ -69,7 +71,11 @@ private:
     void paint_autocorrect_window(HDC hdc);
     void paint_update_window(HDC hdc);
     void paint_tray_menu(HDC hdc);
+    void paint_tray_submenu(HDC hdc);
     int hit_test_tray_menu(int x, int y) const;
+    int hit_test_tray_submenu(int x, int y) const;
+    void show_shortcut_submenu();
+    void close_shortcut_submenu();
     void close_tray_menu();
     void draw_owner_button(const DRAWITEMSTRUCT* dis);
     void draw_autocorrect_item(const DRAWITEMSTRUCT* dis);
@@ -117,8 +123,11 @@ private:
     HWND ac_hwnd_ = nullptr;
     HWND upd_hwnd_ = nullptr;
     HWND tray_menu_hwnd_ = nullptr;
+    HWND tray_submenu_hwnd_ = nullptr;
     int tray_menu_hover_ = -1;
+    int tray_submenu_hover_ = -1;
     bool tray_menu_tracking_ = false;
+    bool tray_submenu_tracking_ = false;
     UINT taskbar_created_msg_ = 0;
 
     int dpi_ = 96;

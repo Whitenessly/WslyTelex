@@ -27,6 +27,7 @@ constexpr UINT kWmUpdateProgress = WM_APP + 4;
 constexpr UINT kWmUpdateDownloadDone = WM_APP + 5;
 constexpr UINT_PTR kTimerResourceStats = 1;
 constexpr UINT_PTR kTimerAutoCheckUpdate = 2;
+constexpr UINT_PTR kTimerTraySubMenuClose = 3;
 constexpr DWORD kDwmwaUseImmersiveDarkMode = 20;
 constexpr DWORD kDwmwaWindowCornerPreference = 33;
 constexpr DWORD kDwmwaBorderColor = 34;
@@ -46,23 +47,31 @@ constexpr int kUpdWidth = 468;
 constexpr int kUpdHeight = 318;
 
 // Kích thước menu chuột phải khay hệ thống (gọn nhẹ, đồng bộ Dark/Light Theme)
-constexpr int kTrayMenuWidth = 252;
-constexpr int kTrayMenuHeight = 258;
+constexpr int kTrayMenuWidth = 256;
+constexpr int kTrayMenuHeight = 244;
+constexpr int kTraySubMenuWidth = 152;
+constexpr int kTraySubMenuHeight = 112;
 
 const wchar_t* kAutoCorrectClassName = L"WslyTelexAutoCorrectWindowClass";
 const wchar_t* kUpdateDialogClassName = L"WslyTelexUpdateDialogClass";
 const wchar_t* kTrayMenuClassName = L"WslyTelexTrayMenuClass";
+const wchar_t* kTraySubMenuClassName = L"WslyTelexTraySubMenuClass";
 
 enum TrayMenuHit : int {
     kTmNone = -1,
     kTmOpenPanel = 0,
     kTmToggleVi = 1,
-    kTmScCtrlShift = 2,
-    kTmScWinSpace = 3,
-    kTmScAltZ = 4,
-    kTmStartup = 5,
-    kTmCheckUpdate = 6,
-    kTmExit = 7,
+    kTmShortcutMenu = 2,
+    kTmStartup = 3,
+    kTmCheckUpdate = 4,
+    kTmExit = 5,
+};
+
+enum TraySubMenuHit : int {
+    kTsmNone = -1,
+    kTsmCtrlShift = 0,
+    kTsmWinSpace = 1,
+    kTsmAltZ = 2,
 };
 const wchar_t* kStartupRegPath = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const wchar_t* kStartupValueName = L"WslyTelex";
@@ -170,6 +179,8 @@ enum class UiIcon {
     LogOut,      // Kết thúc (khung cửa + mũi tên thoát đỏ)
     ChevronUp,   // Thu nhỏ (mũi tên gập lên dày xanh)
     ChevronDown, // Mở rộng (mũi tên gập xuống dày xanh)
+    ChevronRight,// Mũi tên mở submenu bên cạnh
+    Keyboard,    // Biểu tượng phím tắt (bàn phím bo góc nét dày)
     Refresh,     // Kiểm tra cập nhật (2 cung mũi tên xoay vòng dày xanh)
     Reset,       // Đặt lại ảnh tùy chỉnh (cung quay ngược dày)
     CloseX,      // Xóa mục chọn (dấu X đậm bo đầu tròn đỏ)
@@ -228,6 +239,42 @@ void draw_vector_icon(HDC hdc, UiIcon icon, int cx, int cy, int size, COLORREF c
             thick.SetLineJoin(Gdiplus::LineJoinRound);
             Gdiplus::PointF ch[3] = {pt(3.4f, 5.8f), pt(8.0f, 10.6f), pt(12.6f, 5.8f)};
             g.DrawLines(&thick, ch, 3);
+            break;
+        }
+        case UiIcon::ChevronRight: {
+            Gdiplus::Pen thick(col, std::max(1.8f, 2.1f * dpi_scale));
+            thick.SetStartCap(Gdiplus::LineCapRound);
+            thick.SetEndCap(Gdiplus::LineCapRound);
+            thick.SetLineJoin(Gdiplus::LineJoinRound);
+            Gdiplus::PointF ch[3] = {pt(5.8f, 3.6f), pt(10.6f, 8.0f), pt(5.8f, 12.4f)};
+            g.DrawLines(&thick, ch, 3);
+            break;
+        }
+        case UiIcon::Keyboard: {
+            // Khung bàn phím bo góc + các phím gọn sắc nét
+            float x = ox + 1.8f * s;
+            float y = oy + 3.4f * s;
+            float w = 12.4f * s;
+            float h = 9.2f * s;
+            float r = 2.0f * s;
+            Gdiplus::GraphicsPath path;
+            path.AddArc(x, y, r * 2, r * 2, 180.0f, 90.0f);
+            path.AddArc(x + w - r * 2, y, r * 2, r * 2, 270.0f, 90.0f);
+            path.AddArc(x + w - r * 2, y + h - r * 2, r * 2, r * 2, 0.0f, 90.0f);
+            path.AddArc(x, y + h - r * 2, r * 2, r * 2, 90.0f, 90.0f);
+            path.CloseFigure();
+            Gdiplus::Pen kpen(col, std::max(1.55f, 1.8f * dpi_scale));
+            kpen.SetStartCap(Gdiplus::LineCapRound);
+            kpen.SetEndCap(Gdiplus::LineCapRound);
+            kpen.SetLineJoin(Gdiplus::LineJoinRound);
+            g.DrawPath(&kpen, &path);
+            // Hàng phím trên (3 chấm tròn rõ nét) + thanh Space dưới
+            Gdiplus::SolidBrush dot_br(col);
+            float d = std::max(1.6f, 1.85f * s);
+            g.FillEllipse(&dot_br, ox + 4.3f * s - d * 0.5f, oy + 6.7f * s - d * 0.5f, d, d);
+            g.FillEllipse(&dot_br, ox + 8.0f * s - d * 0.5f, oy + 6.7f * s - d * 0.5f, d, d);
+            g.FillEllipse(&dot_br, ox + 11.7f * s - d * 0.5f, oy + 6.7f * s - d * 0.5f, d, d);
+            g.DrawLine(&kpen, pt(5.0f, 10.1f), pt(11.0f, 10.1f));
             break;
         }
         case UiIcon::Refresh: {
@@ -2313,10 +2360,30 @@ void TrayApp::open_autocorrect_window() {
     int win_w = wr.right - wr.left;
     int win_h = wr.bottom - wr.top;
 
+    // Luôn căn theo khung kích thước MỞ RỘNG của cửa sổ chính để vị trí cửa sổ viết tắt
+    // khi menu thu gọn trùng khớp hoàn toàn với lúc menu mở rộng (kể cả khi kéo cửa sổ đi nơi khác).
     RECT main_rc{};
     GetWindowRect(hwnd_, &main_rc);
-    int x = main_rc.left + ((main_rc.right - main_rc.left) - win_w) / 2;
-    int y = main_rc.top + ((main_rc.bottom - main_rc.top) - win_h) / 2;
+    DWORD main_style = static_cast<DWORD>(GetWindowLongPtrW(hwnd_, GWL_STYLE));
+    DWORD main_ex_style = static_cast<DWORD>(GetWindowLongPtrW(hwnd_, GWL_EXSTYLE));
+    RECT exp_rc{0, 0, scale(kClientWidth), scale(kClientHeightExpanded)};
+    AdjustWindowRectEx(&exp_rc, main_style, FALSE, main_ex_style);
+    int exp_w = exp_rc.right - exp_rc.left;
+    int exp_h = exp_rc.bottom - exp_rc.top;
+
+    int x = main_rc.left + (exp_w - win_w) / 2;
+    int y = main_rc.top + (exp_h - win_h) / 2;
+
+    MONITORINFO mi{};
+    mi.cbSize = sizeof(mi);
+    HMONITOR mon = MonitorFromRect(&main_rc, MONITOR_DEFAULTTONEAREST);
+    if (GetMonitorInfoW(mon, &mi)) {
+        const RECT& work = mi.rcWork;
+        if (x + win_w > work.right) x = work.right - win_w;
+        if (x < work.left) x = work.left;
+        if (y + win_h > work.bottom) y = work.bottom - win_h;
+        if (y < work.top) y = work.top;
+    }
 
     ac_hwnd_ = CreateWindowExW(
         WS_EX_DLGMODALFRAME, kAutoCorrectClassName,
@@ -2486,7 +2553,23 @@ void TrayApp::load_sample_autocorrect_rules() {
     refresh_autocorrect_list();
 }
 
+void TrayApp::close_shortcut_submenu() {
+    if (tray_menu_hwnd_ && IsWindow(tray_menu_hwnd_)) {
+        KillTimer(tray_menu_hwnd_, kTimerTraySubMenuClose);
+    }
+    if (tray_submenu_hwnd_ && IsWindow(tray_submenu_hwnd_)) {
+        DestroyWindow(tray_submenu_hwnd_);
+    }
+    tray_submenu_hwnd_ = nullptr;
+    tray_submenu_hover_ = kTsmNone;
+    tray_submenu_tracking_ = false;
+    if (tray_menu_hwnd_ && IsWindow(tray_menu_hwnd_)) {
+        InvalidateRect(tray_menu_hwnd_, nullptr, FALSE);
+    }
+}
+
 void TrayApp::close_tray_menu() {
+    close_shortcut_submenu();
     if (tray_menu_hwnd_ && IsWindow(tray_menu_hwnd_)) {
         DestroyWindow(tray_menu_hwnd_);
     }
@@ -2501,13 +2584,168 @@ int TrayApp::hit_test_tray_menu(int x, int y) const {
     };
     if (in_rect(8, 8, kTrayMenuWidth - 16, 32)) return kTmOpenPanel;
     if (in_rect(8, 42, kTrayMenuWidth - 16, 32)) return kTmToggleVi;
-    if (in_rect(10, 105, 74, 26)) return kTmScCtrlShift;
-    if (in_rect(88, 105, 80, 26)) return kTmScWinSpace;
-    if (in_rect(172, 105, 70, 26)) return kTmScAltZ;
-    if (in_rect(8, 145, kTrayMenuWidth - 16, 30)) return kTmStartup;
-    if (in_rect(8, 177, kTrayMenuWidth - 16, 30)) return kTmCheckUpdate;
-    if (in_rect(8, 219, kTrayMenuWidth - 16, 32)) return kTmExit;
+    if (in_rect(8, 86, kTrayMenuWidth - 16, 32)) return kTmShortcutMenu;
+    if (in_rect(8, 130, kTrayMenuWidth - 16, 30)) return kTmStartup;
+    if (in_rect(8, 162, kTrayMenuWidth - 16, 30)) return kTmCheckUpdate;
+    if (in_rect(8, 204, kTrayMenuWidth - 16, 32)) return kTmExit;
     return kTmNone;
+}
+
+int TrayApp::hit_test_tray_submenu(int x, int y) const {
+    auto in_rect = [&](int rx, int ry, int rw, int rh) {
+        return x >= scale(rx) && x < scale(rx + rw) && y >= scale(ry) && y < scale(ry + rh);
+    };
+    if (in_rect(6, 6, kTraySubMenuWidth - 12, 32)) return kTsmCtrlShift;
+    if (in_rect(6, 40, kTraySubMenuWidth - 12, 32)) return kTsmWinSpace;
+    if (in_rect(6, 74, kTraySubMenuWidth - 12, 32)) return kTsmAltZ;
+    return kTsmNone;
+}
+
+void TrayApp::show_shortcut_submenu() {
+    if (!tray_menu_hwnd_ || !IsWindow(tray_menu_hwnd_)) return;
+    KillTimer(tray_menu_hwnd_, kTimerTraySubMenuClose);
+
+    if (tray_submenu_hwnd_ && IsWindow(tray_submenu_hwnd_)) {
+        return;
+    }
+
+    WNDCLASSEXW wc{};
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = TraySubMenuProc;
+    wc.hInstance = hInstance_;
+    wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+    wc.hbrBackground = nullptr;
+    wc.lpszClassName = kTraySubMenuClassName;
+    RegisterClassExW(&wc);
+
+    RECT prc{};
+    GetWindowRect(tray_menu_hwnd_, &prc);
+
+    const int sw = scale(kTraySubMenuWidth);
+    const int sh = scale(kTraySubMenuHeight);
+    const int gap = scale(3);
+
+    MONITORINFO mi{};
+    mi.cbSize = sizeof(mi);
+    HMONITOR mon = MonitorFromRect(&prc, MONITOR_DEFAULTTONEAREST);
+    RECT work{0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
+    if (GetMonitorInfoW(mon, &mi)) {
+        work = mi.rcWork;
+    }
+
+    // Ưu tiên mở sang phải; nếu sát mép phải màn hình (gần khay hệ thống) thì tự mở sang trái!
+    int sx = prc.right + gap;
+    if (sx + sw > work.right - scale(4)) {
+        sx = prc.left - sw - gap;
+    }
+    if (sx < work.left + scale(4)) {
+        sx = work.left + scale(4);
+    }
+
+    int sy = prc.top + scale(86) - scale(6);
+    if (sy + sh > work.bottom - scale(4)) {
+        sy = work.bottom - sh - scale(4);
+    }
+    if (sy < work.top + scale(4)) {
+        sy = work.top + scale(4);
+    }
+
+    tray_submenu_hover_ = kTsmNone;
+    tray_submenu_tracking_ = false;
+    tray_submenu_hwnd_ = CreateWindowExW(
+        WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+        kTraySubMenuClassName, L"",
+        WS_POPUP | WS_CLIPCHILDREN,
+        sx, sy, sw, sh, tray_menu_hwnd_, nullptr, hInstance_, this);
+    if (!tray_submenu_hwnd_) return;
+
+    DWORD corner = kDwmwcpRound;
+    DwmSetWindowAttribute(tray_submenu_hwnd_, kDwmwaWindowCornerPreference, &corner, sizeof(corner));
+    COLORREF bdr = col_border_;
+    DwmSetWindowAttribute(tray_submenu_hwnd_, kDwmwaBorderColor, &bdr, sizeof(bdr));
+
+    ShowWindow(tray_submenu_hwnd_, SW_SHOWNOACTIVATE);
+    UpdateWindow(tray_submenu_hwnd_);
+    InvalidateRect(tray_menu_hwnd_, nullptr, FALSE);
+}
+
+void TrayApp::paint_tray_submenu(HDC target_dc) {
+    RECT client{};
+    GetClientRect(tray_submenu_hwnd_, &client);
+    const int cw = client.right;
+    const int ch = client.bottom;
+
+    HDC hdc = CreateCompatibleDC(target_dc);
+    HBITMAP bmp = CreateCompatibleBitmap(target_dc, cw, ch);
+    HGDIOBJ old_bmp = SelectObject(hdc, bmp);
+
+    const COLORREF menu_bg = dark_active_ ? RGB(30, 34, 46) : RGB(255, 255, 255);
+    const COLORREF hover_bg = dark_active_ ? RGB(44, 52, 72) : RGB(238, 242, 250);
+    const COLORREF active_bg = dark_active_ ? RGB(36, 50, 77) : RGB(232, 241, 255);
+
+    HBRUSH bg_br = CreateSolidBrush(menu_bg);
+    FillRect(hdc, &client, bg_br);
+    DeleteObject(bg_br);
+
+    SetBkMode(hdc, TRANSPARENT);
+    HGDIOBJ old_font = SelectObject(hdc, font_normal_);
+
+    auto draw_item_bg = [&](int x, int y, int w, int h, COLORREF fill) {
+        RECT r{scale(x), scale(y), scale(x + w), scale(y + h)};
+        HBRUSH br = CreateSolidBrush(fill);
+        HPEN pen = CreatePen(PS_SOLID, 1, fill);
+        HGDIOBJ ob = SelectObject(hdc, br);
+        HGDIOBJ op = SelectObject(hdc, pen);
+        RoundRect(hdc, r.left, r.top, r.right, r.bottom, scale(6), scale(6));
+        SelectObject(hdc, ob);
+        SelectObject(hdc, op);
+        DeleteObject(br);
+        DeleteObject(pen);
+    };
+
+    const SwitchShortcut cur_sc = hook_manager_.hook_config().shortcut;
+    struct SubItem { int y; SwitchShortcut sc; int hit; const wchar_t* label; };
+    const SubItem items[3] = {
+        {6,  SwitchShortcut::CtrlShift, kTsmCtrlShift, L"Ctrl + Shift"},
+        {40, SwitchShortcut::WinSpace,  kTsmWinSpace,  L"Win + Space"},
+        {74, SwitchShortcut::AltZ,      kTsmAltZ,      L"Alt + Z"},
+    };
+
+    for (const auto& it : items) {
+        const bool active = (cur_sc == it.sc);
+        const bool hov = (tray_submenu_hover_ == it.hit);
+        if (hov) {
+            draw_item_bg(6, it.y, kTraySubMenuWidth - 12, 32, active ? active_bg : hover_bg);
+        } else if (active) {
+            draw_item_bg(6, it.y, kTraySubMenuWidth - 12, 32, active_bg);
+        }
+
+        if (active) {
+            draw_vector_icon(hdc, UiIcon::CheckMark, scale(21), scale(it.y + 16),
+                             scale(13), col_accent_, static_cast<float>(dpi_) / 96.0f);
+        }
+
+        SelectObject(hdc, active ? font_bold_ : font_normal_);
+        SetTextColor(hdc, active ? col_accent_ : col_text_);
+        RECT tr{scale(36), scale(it.y), cw - scale(12), scale(it.y + 32)};
+        DrawTextW(hdc, it.label, -1, &tr, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    }
+
+    // Viền mảnh quanh submenu
+    HPEN fpen = CreatePen(PS_SOLID, 1, col_border_);
+    HGDIOBJ ofp = SelectObject(hdc, fpen);
+    HGDIOBJ onb = SelectObject(hdc, GetStockObject(NULL_BRUSH));
+    Rectangle(hdc, 0, 0, cw, ch);
+    SelectObject(hdc, ofp);
+    SelectObject(hdc, onb);
+    DeleteObject(fpen);
+
+    SelectObject(hdc, old_font);
+
+    BitBlt(target_dc, 0, 0, cw, ch, hdc, 0, 0, SRCCOPY);
+    SelectObject(hdc, old_bmp);
+    DeleteObject(bmp);
+    DeleteDC(hdc);
 }
 
 void TrayApp::paint_tray_menu(HDC target_dc) {
@@ -2525,7 +2763,7 @@ void TrayApp::paint_tray_menu(HDC target_dc) {
     const COLORREF hover_bg = dark_active_ ? RGB(44, 52, 72) : RGB(238, 242, 250);
     const COLORREF exit_hover_bg = dark_active_ ? RGB(64, 30, 38) : RGB(254, 226, 226);
     const COLORREF exit_col = dark_active_ ? RGB(248, 113, 113) : RGB(220, 38, 38);
-    const COLORREF seg_bg = dark_active_ ? RGB(22, 25, 34) : RGB(241, 245, 249);
+    const COLORREF pill_bg = dark_active_ ? RGB(22, 25, 34) : RGB(241, 245, 249);
 
     HBRUSH bg_br = CreateSolidBrush(menu_bg);
     FillRect(hdc, &client, bg_br);
@@ -2594,42 +2832,62 @@ void TrayApp::paint_tray_menu(HDC target_dc) {
 
     draw_divider(80);
 
-    // 3. Phím chuyển nhanh (1 hàng 3 pill segment gọn gàng)
-    SelectObject(hdc, font_small_);
-    SetTextColor(hdc, col_muted_);
-    RECT r_sc_lbl{scale(14), scale(86), cw - scale(14), scale(102)};
-    DrawTextW(hdc, L"Phím chuyển nhanh:", -1, &r_sc_lbl, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    // 3. Phím chuyển (1 dòng gọn + badge phím đang chọn + mũi tên mở tab con bên cạnh)
+    const bool sc_open = (tray_submenu_hwnd_ != nullptr && IsWindow(tray_submenu_hwnd_));
+    const bool sc_hov = (tray_menu_hover_ == kTmShortcutMenu) || sc_open;
+    if (sc_hov) {
+        draw_row_bg(8, 86, kTrayMenuWidth - 16, 32, hover_bg, hover_bg);
+    }
+    draw_vector_icon(hdc, UiIcon::Keyboard, scale(24), scale(102),
+                     scale(15), col_accent_, static_cast<float>(dpi_) / 96.0f);
+
+    SelectObject(hdc, font_normal_);
+    SetTextColor(hdc, col_text_);
+    RECT r_sc_lbl{scale(40), scale(86), scale(134), scale(118)};
+    DrawTextW(hdc, L"Phím chuyển", -1, &r_sc_lbl, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     const SwitchShortcut cur_sc = hook_manager_.hook_config().shortcut;
-    struct Seg { int x, w; SwitchShortcut sc; int hit; const wchar_t* label; };
-    const Seg segs[3] = {
-        {10, 74, SwitchShortcut::CtrlShift, kTmScCtrlShift, L"Ctrl+Shift"},
-        {88, 80, SwitchShortcut::WinSpace,  kTmScWinSpace,  L"Win+Space"},
-        {172, 70, SwitchShortcut::AltZ,     kTmScAltZ,      L"Alt+Z"},
-    };
-    for (const auto& s : segs) {
-        bool active = (cur_sc == s.sc);
-        bool hov = (tray_menu_hover_ == s.hit);
-        COLORREF fill = active ? col_accent_ : (hov ? hover_bg : seg_bg);
-        COLORREF bdr = active ? col_accent_ : col_border_;
-        draw_row_bg(s.x, 105, s.w, 26, fill, bdr, true);
+    const wchar_t* cur_sc_text = L"Ctrl+Shift";
+    if (cur_sc == SwitchShortcut::WinSpace) cur_sc_text = L"Win+Space";
+    else if (cur_sc == SwitchShortcut::AltZ) cur_sc_text = L"Alt+Z";
 
-        SelectObject(hdc, active ? font_bold_ : font_small_);
-        SetTextColor(hdc, active ? RGB(255, 255, 255) : col_text_);
-        RECT sr{scale(s.x), scale(105), scale(s.x + s.w), scale(131)};
-        DrawTextW(hdc, s.label, -1, &sr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    SelectObject(hdc, font_small_);
+    SIZE badge_sz{};
+    GetTextExtentPoint32W(hdc, cur_sc_text, static_cast<int>(wcslen(cur_sc_text)), &badge_sz);
+    int pill_w_px = badge_sz.cx + scale(14);
+    int pill_h_px = scale(20);
+    int pill_right_px = cw - scale(28);
+    int pill_left_px = pill_right_px - pill_w_px;
+    int pill_top_px = scale(86) + (scale(32) - pill_h_px) / 2;
+    {
+        HBRUSH pbr = CreateSolidBrush(sc_hov ? col_sel_bg_ : pill_bg);
+        HPEN ppen = CreatePen(PS_SOLID, 1, sc_hov ? col_accent_ : col_border_);
+        HGDIOBJ ob = SelectObject(hdc, pbr);
+        HGDIOBJ op = SelectObject(hdc, ppen);
+        RoundRect(hdc, pill_left_px, pill_top_px, pill_right_px, pill_top_px + pill_h_px, scale(5), scale(5));
+        SelectObject(hdc, ob);
+        SelectObject(hdc, op);
+        DeleteObject(pbr);
+        DeleteObject(ppen);
+
+        SetTextColor(hdc, sc_hov ? col_accent_ : col_muted_);
+        RECT pr{pill_left_px, pill_top_px, pill_right_px, pill_top_px + pill_h_px};
+        DrawTextW(hdc, cur_sc_text, -1, &pr, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     }
 
-    draw_divider(139);
+    draw_vector_icon(hdc, UiIcon::ChevronRight, cw - scale(17), scale(102),
+                     scale(11), sc_hov ? col_accent_ : col_muted_, static_cast<float>(dpi_) / 96.0f);
+
+    draw_divider(124);
 
     // 4. Khởi động cùng Windows
     const bool startup = is_startup_enabled();
     if (tray_menu_hover_ == kTmStartup) {
-        draw_row_bg(8, 145, kTrayMenuWidth - 16, 30, hover_bg, hover_bg);
+        draw_row_bg(8, 130, kTrayMenuWidth - 16, 30, hover_bg, hover_bg);
     }
     int cbox = scale(14);
     int cbx = scale(17);
-    int cby = scale(145) + (scale(30) - cbox) / 2;
+    int cby = scale(130) + (scale(30) - cbox) / 2;
     {
         HBRUSH cbr = CreateSolidBrush(startup ? col_accent_ : menu_bg);
         HPEN cpen = CreatePen(PS_SOLID, 1, startup ? col_accent_ : col_muted_);
@@ -2652,33 +2910,33 @@ void TrayApp::paint_tray_menu(HDC target_dc) {
     }
     SelectObject(hdc, font_normal_);
     SetTextColor(hdc, col_text_);
-    RECT r_st{scale(40), scale(145), cw - scale(14), scale(175)};
+    RECT r_st{scale(40), scale(130), cw - scale(14), scale(160)};
     DrawTextW(hdc, L"Khởi động cùng Windows", -1, &r_st, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     // 5. Kiểm tra cập nhật...
     if (tray_menu_hover_ == kTmCheckUpdate) {
-        draw_row_bg(8, 177, kTrayMenuWidth - 16, 30, hover_bg, hover_bg);
+        draw_row_bg(8, 162, kTrayMenuWidth - 16, 30, hover_bg, hover_bg);
     }
-    draw_vector_icon(hdc, UiIcon::Refresh, scale(24), scale(192),
+    draw_vector_icon(hdc, UiIcon::Refresh, scale(24), scale(177),
                      scale(15), col_accent_, static_cast<float>(dpi_) / 96.0f);
     SelectObject(hdc, font_normal_);
     SetTextColor(hdc, col_text_);
-    RECT r_upd{scale(40), scale(177), cw - scale(14), scale(207)};
+    RECT r_upd{scale(40), scale(162), cw - scale(14), scale(192)};
     DrawTextW(hdc, update_checking_.load() ? L"Đang kiểm tra cập nhật..." : L"Kiểm tra cập nhật...",
               -1, &r_upd, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
-    draw_divider(213);
+    draw_divider(198);
 
     // 6. Kết thúc WslyTelex
     const bool exit_hov = (tray_menu_hover_ == kTmExit);
     if (exit_hov) {
-        draw_row_bg(8, 219, kTrayMenuWidth - 16, 32, exit_hover_bg, exit_hover_bg);
+        draw_row_bg(8, 204, kTrayMenuWidth - 16, 32, exit_hover_bg, exit_hover_bg);
     }
-    draw_vector_icon(hdc, UiIcon::LogOut, scale(24), scale(235),
+    draw_vector_icon(hdc, UiIcon::LogOut, scale(24), scale(220),
                      scale(15), exit_col, static_cast<float>(dpi_) / 96.0f);
     SelectObject(hdc, font_normal_);
     SetTextColor(hdc, exit_hov ? exit_col : col_text_);
-    RECT r_ex{scale(40), scale(219), cw - scale(14), scale(251)};
+    RECT r_ex{scale(40), scale(204), cw - scale(14), scale(236)};
     DrawTextW(hdc, L"Kết thúc WslyTelex", -1, &r_ex, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 
     // Viền mảnh bo quanh menu
@@ -2696,6 +2954,97 @@ void TrayApp::paint_tray_menu(HDC target_dc) {
     SelectObject(hdc, old_bmp);
     DeleteObject(bmp);
     DeleteDC(hdc);
+}
+
+LRESULT CALLBACK TrayApp::TraySubMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    TrayApp* app = nullptr;
+    if (msg == WM_NCCREATE) {
+        auto* cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
+        app = static_cast<TrayApp*>(cs->lpCreateParams);
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(app));
+    } else {
+        app = reinterpret_cast<TrayApp*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+    }
+    if (app) return app->handle_tray_submenu_message(hwnd, msg, wParam, lParam);
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
+}
+
+LRESULT TrayApp::handle_tray_submenu_message(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
+        case WM_MOUSEACTIVATE:
+            // Không cướp focus khỏi menu cha khi click chọn phím tắt
+            return MA_NOACTIVATE;
+
+        case WM_ERASEBKGND:
+            return 1;
+
+        case WM_PAINT: {
+            PAINTSTRUCT ps{};
+            HDC hdc = BeginPaint(hwnd, &ps);
+            paint_tray_submenu(hdc);
+            EndPaint(hwnd, &ps);
+            return 0;
+        }
+
+        case WM_MOUSEMOVE: {
+            if (tray_menu_hwnd_ && IsWindow(tray_menu_hwnd_)) {
+                KillTimer(tray_menu_hwnd_, kTimerTraySubMenuClose);
+            }
+            if (!tray_submenu_tracking_) {
+                TRACKMOUSEEVENT tme{};
+                tme.cbSize = sizeof(tme);
+                tme.dwFlags = TME_LEAVE;
+                tme.hwndTrack = hwnd;
+                TrackMouseEvent(&tme);
+                tray_submenu_tracking_ = true;
+            }
+            int x = static_cast<short>(LOWORD(lParam));
+            int y = static_cast<short>(HIWORD(lParam));
+            int hit = hit_test_tray_submenu(x, y);
+            if (hit != tray_submenu_hover_) {
+                tray_submenu_hover_ = hit;
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
+            return 0;
+        }
+
+        case WM_MOUSELEAVE:
+            tray_submenu_tracking_ = false;
+            if (tray_submenu_hover_ != kTsmNone) {
+                tray_submenu_hover_ = kTsmNone;
+                InvalidateRect(hwnd, nullptr, FALSE);
+            }
+            if (tray_menu_hwnd_ && IsWindow(tray_menu_hwnd_)) {
+                SetTimer(tray_menu_hwnd_, kTimerTraySubMenuClose, 180, nullptr);
+            }
+            return 0;
+
+        case WM_LBUTTONUP: {
+            int x = static_cast<short>(LOWORD(lParam));
+            int y = static_cast<short>(HIWORD(lParam));
+            int hit = hit_test_tray_submenu(x, y);
+            close_tray_menu();
+
+            if (hit == kTsmCtrlShift) {
+                PostMessageW(hwnd_, WM_COMMAND, kMenuShortcutCtrlShift, 0);
+            } else if (hit == kTsmWinSpace) {
+                PostMessageW(hwnd_, WM_COMMAND, kMenuShortcutWinSpace, 0);
+            } else if (hit == kTsmAltZ) {
+                PostMessageW(hwnd_, WM_COMMAND, kMenuShortcutAltZ, 0);
+            }
+            return 0;
+        }
+
+        case WM_DESTROY:
+            tray_submenu_hwnd_ = nullptr;
+            tray_submenu_hover_ = kTsmNone;
+            tray_submenu_tracking_ = false;
+            return 0;
+
+        default:
+            break;
+    }
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
 LRESULT CALLBACK TrayApp::TrayMenuProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
@@ -2736,6 +3085,13 @@ LRESULT TrayApp::handle_tray_menu_message(HWND hwnd, UINT msg, WPARAM wParam, LP
             int x = static_cast<short>(LOWORD(lParam));
             int y = static_cast<short>(HIWORD(lParam));
             int hit = hit_test_tray_menu(x, y);
+            if (hit == kTmShortcutMenu) {
+                KillTimer(hwnd, kTimerTraySubMenuClose);
+                show_shortcut_submenu();
+            } else if (tray_submenu_hwnd_ && IsWindow(tray_submenu_hwnd_)) {
+                // Giữ độ trễ nhẹ 120ms để người dùng rê chuột chéo sang tab con mượt mà
+                SetTimer(hwnd, kTimerTraySubMenuClose, 120, nullptr);
+            }
             if (hit != tray_menu_hover_) {
                 tray_menu_hover_ = hit;
                 InvalidateRect(hwnd, nullptr, FALSE);
@@ -2749,12 +3105,44 @@ LRESULT TrayApp::handle_tray_menu_message(HWND hwnd, UINT msg, WPARAM wParam, LP
                 tray_menu_hover_ = kTmNone;
                 InvalidateRect(hwnd, nullptr, FALSE);
             }
+            if (tray_submenu_hwnd_ && IsWindow(tray_submenu_hwnd_)) {
+                SetTimer(hwnd, kTimerTraySubMenuClose, 180, nullptr);
+            }
             return 0;
+
+        case WM_TIMER:
+            if (wParam == kTimerTraySubMenuClose) {
+                KillTimer(hwnd, kTimerTraySubMenuClose);
+                // Chỉ đóng tab con nếu con trỏ chuột thực sự không nằm trên tab con hay dòng Phím chuyển
+                POINT pt{};
+                GetCursorPos(&pt);
+                bool on_sub = false;
+                if (tray_submenu_hwnd_ && IsWindow(tray_submenu_hwnd_)) {
+                    RECT src{};
+                    GetWindowRect(tray_submenu_hwnd_, &src);
+                    on_sub = PtInRect(&src, pt) != FALSE;
+                }
+                bool on_trigger = false;
+                if (tray_menu_hwnd_ && IsWindow(tray_menu_hwnd_)) {
+                    POINT cpt = pt;
+                    ScreenToClient(tray_menu_hwnd_, &cpt);
+                    on_trigger = (hit_test_tray_menu(cpt.x, cpt.y) == kTmShortcutMenu);
+                }
+                if (!on_sub && !on_trigger) {
+                    close_shortcut_submenu();
+                }
+                return 0;
+            }
+            break;
 
         case WM_LBUTTONUP: {
             int x = static_cast<short>(LOWORD(lParam));
             int y = static_cast<short>(HIWORD(lParam));
             int hit = hit_test_tray_menu(x, y);
+            if (hit == kTmShortcutMenu) {
+                show_shortcut_submenu();
+                return 0;
+            }
             close_tray_menu();
 
             switch (hit) {
@@ -2763,15 +3151,6 @@ LRESULT TrayApp::handle_tray_menu_message(HWND hwnd, UINT msg, WPARAM wParam, LP
                     break;
                 case kTmToggleVi:
                     PostMessageW(hwnd_, WM_COMMAND, kMenuToggleVi, 0);
-                    break;
-                case kTmScCtrlShift:
-                    PostMessageW(hwnd_, WM_COMMAND, kMenuShortcutCtrlShift, 0);
-                    break;
-                case kTmScWinSpace:
-                    PostMessageW(hwnd_, WM_COMMAND, kMenuShortcutWinSpace, 0);
-                    break;
-                case kTmScAltZ:
-                    PostMessageW(hwnd_, WM_COMMAND, kMenuShortcutAltZ, 0);
                     break;
                 case kTmStartup:
                     PostMessageW(hwnd_, WM_COMMAND, kMenuRunAtStartup, 0);
@@ -2790,19 +3169,28 @@ LRESULT TrayApp::handle_tray_menu_message(HWND hwnd, UINT msg, WPARAM wParam, LP
 
         case WM_KEYDOWN:
             if (wParam == VK_ESCAPE) {
-                close_tray_menu();
+                if (tray_submenu_hwnd_ && IsWindow(tray_submenu_hwnd_)) {
+                    close_shortcut_submenu();
+                } else {
+                    close_tray_menu();
+                }
                 return 0;
             }
             break;
 
         case WM_ACTIVATE:
             if (LOWORD(wParam) == WA_INACTIVE) {
+                HWND activating = reinterpret_cast<HWND>(lParam);
+                if (activating != nullptr && activating == tray_submenu_hwnd_) {
+                    return 0;
+                }
                 close_tray_menu();
                 return 0;
             }
             break;
 
         case WM_DESTROY:
+            KillTimer(hwnd, kTimerTraySubMenuClose);
             tray_menu_hwnd_ = nullptr;
             tray_menu_hover_ = kTmNone;
             tray_menu_tracking_ = false;
@@ -2956,6 +3344,12 @@ LRESULT TrayApp::handle_update_message(HWND hwnd, UINT msg, WPARAM wParam, LPARA
             return TRUE;
         case WM_CLOSE:
             if (update_downloading_.load()) return 0; // Đang tải không đóng ngang
+            if (hwnd_ && IsWindow(hwnd_) && IsWindowVisible(hwnd_)) {
+                if (IsIconic(hwnd_)) ShowWindow(hwnd_, SW_RESTORE);
+                SetWindowPos(hwnd_, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                SetForegroundWindow(hwnd_);
+                SetActiveWindow(hwnd_);
+            }
             DestroyWindow(hwnd);
             return 0;
         case WM_COMMAND: {
@@ -2965,14 +3359,14 @@ LRESULT TrayApp::handle_update_message(HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 return 0;
             } else if (id == kUpdBtnLater || id == IDCANCEL) {
                 if (!update_downloading_.load()) {
-                    DestroyWindow(hwnd);
+                    SendMessageW(hwnd, WM_CLOSE, 0, 0);
                 }
                 return 0;
             } else if (id == kUpdBtnSkip) {
                 if (!update_downloading_.load()) {
                     skipped_update_version_ = pending_update_.latest_version;
                     save_settings();
-                    DestroyWindow(hwnd);
+                    SendMessageW(hwnd, WM_CLOSE, 0, 0);
                 }
                 return 0;
             }
@@ -3053,11 +3447,23 @@ LRESULT TrayApp::handle_autocorrect_message(HWND hwnd, UINT msg, WPARAM wParam, 
                 load_sample_autocorrect_rules();
                 return 0;
             } else if (id == kAcBtnClose || id == IDCANCEL) {
-                DestroyWindow(hwnd);
+                SendMessageW(hwnd, WM_CLOSE, 0, 0);
                 return 0;
             }
             break;
         }
+
+        case WM_CLOSE:
+            // Kích hoạt và đưa cửa sổ chính lên trước TRƯỚC khi hủy cửa sổ con
+            // để tránh lỗi Win32 đẩy cửa sổ cha xuống sau các app khác sau khi Alt+Tab.
+            if (hwnd_ && IsWindow(hwnd_) && IsWindowVisible(hwnd_)) {
+                if (IsIconic(hwnd_)) ShowWindow(hwnd_, SW_RESTORE);
+                SetWindowPos(hwnd_, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+                SetForegroundWindow(hwnd_);
+                SetActiveWindow(hwnd_);
+            }
+            DestroyWindow(hwnd);
+            return 0;
 
         case WM_DESTROY:
             ac_hwnd_ = nullptr;

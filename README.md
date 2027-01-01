@@ -45,12 +45,9 @@
 
 ---
 
-## Quy ước phiên bản (Versioning)
+## Lịch sử phiên bản
 
-- **Bản phát hành (GitHub Release)**: Sử dụng định dạng **`x.x`** (ví dụ: `v1.0`, `v1.1`, `v1.2`).
-- **Bản phát triển nội bộ (Local Dev)**: Sử dụng định dạng **`x.x.x`** (ví dụ: `1.0.1`, `1.0.2`, `1.0.3`).
-
-Xem chi tiết lịch sử thay đổi tại [CHANGELOG.md](./CHANGELOG.md).
+Xem chi tiết các thay đổi theo từng bản phát hành tại [CHANGELOG.md](./CHANGELOG.md).
 
 ---
 
@@ -59,9 +56,9 @@ Xem chi tiết lịch sử thay đổi tại [CHANGELOG.md](./CHANGELOG.md).
 Yêu cầu **MinGW-w64 (`g++` & `windres`)** hỗ trợ C++17 trên Windows:
 
 ```powershell
-# Biên dịch bản local (mặc định dùng phiên bản trong src/version.h)
+# Biên dịch WslyTelex.exe
 .\build.ps1
 
-# Biên dịch bản deploy 1 file .exe với phiên bản release tùy chỉ định
-.\build.ps1 -Version "1.0" -Output ".\dist\WslyTelex.exe"
+# Biên dịch bản 1 file .exe với số phiên bản tùy chọn
+.\build.ps1 -Version "1.1" -Output ".\dist\WslyTelex.exe"
 ```
