@@ -13,7 +13,7 @@ if ($OutDir -and -not (Test-Path $OutDir)) {
 }
 $ResObj = Join-Path $Root "src\resource.o"
 
-# Hỗ trợ override phiên bản khi build bản Release (x.x) vs Local (x.x.x mặc định trong src/version.h)
+# Hỗ trợ truyền -Version khi biên dịch bản phát hành
 $VerDefinesRc = @()
 $VerDefinesCpp = @()
 if ($Version) {
@@ -35,8 +35,8 @@ if ($Version) {
     Write-Host "Target version override: v$CleanVer" -ForegroundColor Yellow
 } else {
     $VerHeader = Get-Content (Join-Path $Root "src\version.h") -Raw
-    $LocalVer = if ($VerHeader -match 'WSLY_VER_TOKEN\s+([0-9.]+)') { $Matches[1] } else { "dev" }
-    Write-Host "Target version: local default from src/version.h (v$LocalVer)" -ForegroundColor Cyan
+    $CurVer = if ($VerHeader -match 'WSLY_VER_TOKEN\s+([0-9.]+)') { $Matches[1] } else { "1.0" }
+    Write-Host "Target version: v$CurVer" -ForegroundColor Cyan
 }
 
 Write-Host "Compiling manifest, version info, and icon resources..." -ForegroundColor Cyan

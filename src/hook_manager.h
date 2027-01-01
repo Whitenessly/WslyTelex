@@ -53,6 +53,7 @@ private:
     LRESULT handle_keyboard(WPARAM wParam, const KBDLLHOOKSTRUCT* kb);
     void handle_foreground_changed(HWND hwnd);
     void handle_focus_changed(HWND hwnd, LONG idObject, LONG idChild);
+    void sync_foreground_window();
 
     void send_replacement(size_t backspaces, const std::u16string& text,
                           bool clear_browser_selection, WORD trailing_vk = 0, bool trailing_shift = false);
@@ -76,6 +77,7 @@ private:
     bool swallowed_alt_z_ = false;
 
     // Cache trạng thái cửa sổ trình duyệt & thanh địa chỉ (cập nhật ngoài keyboard hook)
+    std::atomic<HWND> last_fg_hwnd_{nullptr};
     std::atomic<bool> is_browser_window_{false};
     std::atomic<bool> in_browser_address_bar_{false};
 };

@@ -247,12 +247,21 @@ void TelexEngine::set_vietnamese_mode(bool enabled) {
     // Passive Buffer: Khi chuyển từ EN -> VI giữa chừng (vd đang có "la"),
     // giữ nguyên buffer và phân tích lại cấu trúc âm tiết để gõ tiếp ("wms" -> "lắm").
     if (enabled && !display_.empty()) {
-        reparse_from_display();
-        locked_raw_ = false;
+        bool ok = reparse_from_display();
+        locked_raw_ = !(ok && is_valid_vietnamese_prefix());
         undo_d_ = false;
         undo_circumflex_ = false;
         undo_w_ = false;
         undo_tone_ = false;
+    }
+}
+
+void TelexEngine::on_user_ctrl_backspace() {
+    if (!display_.empty()) {
+        // Xóa từ hiện tại, GIỮ history_ để nếu xóa ngược tiếp vẫn bỏ dấu được từ trước đó!
+        clear_current_word();
+    } else if (!history_.empty()) {
+        history_.pop_back();
     }
 }
 
@@ -276,8 +285,12 @@ void TelexEngine::on_user_backspace() {
             undo_circumflex_ = false;
             undo_w_ = false;
             undo_tone_ = false;
+            bool ok = reparse_from_display();
             if (!locked_raw_) {
-                reparse_from_display();
+                locked_raw_ = !ok;
+            } else if (ok && is_valid_vietnamese_prefix()) {
+                // Nếu từ khôi phục đã là tiền tố tiếng Việt hợp lệ thì mở khóa luôn
+                locked_raw_ = false;
             }
         }
         return;
@@ -292,8 +305,13 @@ void TelexEngine::on_user_backspace() {
         clear_current_word();
         return;
     }
-    if (!locked_raw_) {
-        reparse_from_display();
+
+    // Luôn phân tích lại từ còn lại sau mỗi lần Backspace (kể cả khi trước đó bị locked_raw_!):
+    // Ví dụ gõ nhầm "muoons cái" -> xóa "cái " -> xóa "oons" còn "mu" ->
+    // "mu" là tiền tố tiếng Việt hợp lệ -> tự động mở khóa locked_raw_ = false để gõ tiếp thành "muốn"!
+    bool ok = reparse_from_display();
+    if (ok && is_valid_vietnamese_prefix()) {
+        locked_raw_ = false;
         if (!has_vietnamese_transform_) {
             raw_keys_.clear();
             for (char16_t ch : display_) {
@@ -304,6 +322,8 @@ void TelexEngine::on_user_backspace() {
         undo_circumflex_ = false;
         undo_w_ = false;
         undo_tone_ = false;
+    } else {
+        locked_raw_ = true;
     }
 }
 
@@ -362,7 +382,7 @@ KeyProcessResult TelexEngine::check_auto_correct_on_boundary(bool is_space) {
     return res;
 }
 
-void TelexEngine::reparse_from_display() {
+bool TelexEngine::reparse_from_display() {
     letters_.clear();
     tone_ = 0;
     has_vietnamese_transform_ = false;
@@ -370,8 +390,10 @@ void TelexEngine::reparse_from_display() {
         Letter l;
         int t = 0;
         if (!decode_char16(ch, l, t)) {
-            locked_raw_ = true;
-            return;
+            letters_.clear();
+            tone_ = 0;
+            has_vietnamese_transform_ = false;
+            return false;
         }
         if (t != 0) {
             tone_ = t;
@@ -382,6 +404,7 @@ void TelexEngine::reparse_from_display() {
         }
         letters_.push_back(l);
     }
+    return true;
 }
 
 TelexEngine::SyllableParts TelexEngine::parse_syllable() const {

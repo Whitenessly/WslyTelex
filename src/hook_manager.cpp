@@ -183,9 +183,22 @@ void CALLBACK HookManager::WinEventProc(HWINEVENTHOOK, DWORD event, HWND hwnd,
 void HookManager::handle_foreground_changed(HWND hwnd) {
     engine_.reset();
     ctrl_shift_armed_ = false;
+    last_fg_hwnd_.store(hwnd, std::memory_order_relaxed);
     bool browser = is_browser_process(hwnd);
     is_browser_window_.store(browser, std::memory_order_relaxed);
     in_browser_address_bar_.store(false, std::memory_order_relaxed);
+}
+
+void HookManager::sync_foreground_window() {
+    HWND fg = GetForegroundWindow();
+    if (fg != last_fg_hwnd_.load(std::memory_order_relaxed)) {
+        last_fg_hwnd_.store(fg, std::memory_order_relaxed);
+        bool browser = is_browser_process(fg);
+        is_browser_window_.store(browser, std::memory_order_relaxed);
+        if (!browser) {
+            in_browser_address_bar_.store(false, std::memory_order_relaxed);
+        }
+    }
 }
 
 void HookManager::handle_focus_changed(HWND hwnd, LONG idObject, LONG idChild) {
@@ -216,6 +229,7 @@ bool HookManager::is_browser_process(HWND hwnd) {
         std::wstring exe = to_lower_wide(slash == std::wstring::npos ? full : full.substr(slash + 1));
         is_browser =
             exe == L"chrome.exe" ||
+            exe == L"chromium.exe" ||
             exe == L"msedge.exe" ||
             exe == L"brave.exe" ||
             exe == L"firefox.exe" ||
@@ -226,7 +240,11 @@ bool HookManager::is_browser_process(HWND hwnd) {
             exe == L"arc.exe" ||
             exe == L"zen.exe" ||
             exe == L"waterfox.exe" ||
-            exe == L"floorp.exe";
+            exe == L"floorp.exe" ||
+            exe == L"librewolf.exe" ||
+            exe == L"thorium.exe" ||
+            exe == L"cent.exe" ||
+            exe == L"maxthon.exe";
     }
     CloseHandle(hProc);
     return is_browser;
@@ -270,8 +288,13 @@ bool HookManager::is_address_bar_accessible(HWND hwnd, LONG idObject, LONG idChi
                     if (contains_ci(name, L"address and search") ||
                         contains_ci(name, L"thanh địa chỉ") ||
                         contains_ci(name, L"address bar") ||
+                        contains_ci(name, L"address field") ||
+                        contains_ci(name, L"trường địa chỉ") ||
+                        contains_ci(name, L"web address") ||
                         contains_ci(name, L"enter address") ||
                         contains_ci(name, L"nhập địa chỉ") ||
+                        contains_ci(name, L"search or enter") ||
+                        contains_ci(name, L"tìm kiếm hoặc nhập") ||
                         contains_ci(name, L"search with ") ||
                         contains_ci(name, L"tìm kiếm với ")) {
                         matched = true;
@@ -310,8 +333,11 @@ void HookManager::send_replacement(size_t backspaces, const std::u16string& text
             if (rshift_held) push_vk(bs_inputs, VK_RSHIFT, true);
         }
         if (clear_browser_selection) {
-            push_vk(bs_inputs, VK_SPACE, false);
-            push_vk(bs_inputs, VK_SPACE, true);
+            // Dùng ký tự U+202F (Narrow No-Break Space) + Backspace thay vì VK_SPACE:
+            // - Xóa sạch phần inline autocomplete đang bôi đen trên thanh URL (Opera GX, Chrome, Edge, Firefox...)
+            // - Không gửi VK_SPACE nên không kích hoạt nộp từ trên web gõ phím (10FastFingers) hay Markdown/mention
+            // - Không ghép grapheme cluster nên 1 Backspace luôn xóa đúng 1 ký tự U+202F.
+            push_unicode_char(bs_inputs, u'\u202F');
             push_vk(bs_inputs, VK_BACK, false);
             push_vk(bs_inputs, VK_BACK, true);
         }
@@ -354,12 +380,12 @@ void HookManager::send_replacement(size_t backspaces, const std::u16string& text
         if (rshift_held) push_vk(inputs, VK_RSHIFT, true);
     }
 
-    // Khi đang gõ tiếng Việt có dấu trên thanh URL trình duyệt và cần Backspace:
-    // Gửi Space + Backspace trước để hủy sạch đoạn inline autocomplete đang bôi đen (nếu có)
-    // mà không làm mất chữ đứng trước hay đứng sau con trỏ.
+    // Khi đang gõ tiếng Việt có dấu trên trình duyệt và cần Backspace:
+    // Gửi U+202F (Narrow No-Break Space) + Backspace trước để hủy sạch đoạn inline autocomplete
+    // đang bôi đen trên thanh URL (kể cả Opera GX không lộ MSAA/UIA) mà không gây tác dụng phụ
+    // cho ô nhập liệu web (không kích hoạt Space, Markdown hay làm mất chữ sau con trỏ).
     if (clear_browser_selection && backspaces > 0) {
-        push_vk(inputs, VK_SPACE, false);
-        push_vk(inputs, VK_SPACE, true);
+        push_unicode_char(inputs, u'\u202F');
         push_vk(inputs, VK_BACK, false);
         push_vk(inputs, VK_BACK, true);
     }
@@ -473,15 +499,25 @@ LRESULT HookManager::handle_keyboard(WPARAM wParam, const KBDLLHOOKSTRUCT* kb) {
     }
 
     // Nếu đang giữ Ctrl, Alt, hoặc Win cùng 1 phím khác (vd Ctrl+C, Ctrl+V, Ctrl+L, Alt+Tab):
-    // Reset buffer và cho phím tắt đi qua thẳng.
-    if (is_key_down_async(VK_LCONTROL) || is_key_down_async(VK_RCONTROL) || alt_down || win_down) {
-        // Nếu bấm Ctrl+L hoặc Alt+D trong trình duyệt, đánh dấu ngay đang lên thanh địa chỉ
+    // Riêng Ctrl+Backspace: chỉ xóa 1 từ trong engine, giữ lại lịch sử các từ phía trước.
+    if (ctrl_held || alt_down || win_down) {
+        if (ctrl_held && !alt_down && !win_down && vk == VK_BACK) {
+            engine_.on_user_ctrl_backspace();
+            return CallNextHookEx(nullptr, HC_ACTION, wParam, reinterpret_cast<LPARAM>(kb));
+        }
+        // Nếu bấm Ctrl+L, Ctrl+T, Ctrl+K, Ctrl+E hoặc Alt+D trong trình duyệt -> đang lên thanh địa chỉ
         if (is_browser_window_.load(std::memory_order_relaxed)) {
-            if ((vk == 'L' && (is_key_down_async(VK_LCONTROL) || is_key_down_async(VK_RCONTROL))) ||
-                (vk == 'D' && alt_down)) {
+            if ((ctrl_held && (vk == 'L' || vk == 'T' || vk == 'K' || vk == 'E')) ||
+                (alt_down && vk == 'D')) {
                 in_browser_address_bar_.store(true, std::memory_order_relaxed);
             }
         }
+        engine_.reset();
+        return CallNextHookEx(nullptr, HC_ACTION, wParam, reinterpret_cast<LPARAM>(kb));
+    }
+
+    if (vk == VK_F6 && is_browser_window_.load(std::memory_order_relaxed)) {
+        in_browser_address_bar_.store(true, std::memory_order_relaxed);
         engine_.reset();
         return CallNextHookEx(nullptr, HC_ACTION, wParam, reinterpret_cast<LPARAM>(kb));
     }
@@ -513,10 +549,10 @@ LRESULT HookManager::handle_keyboard(WPARAM wParam, const KBDLLHOOKSTRUCT* kb) {
         }
 
         // Chỉ khi thực sự có biến đổi tiếng Việt mới chặn phím gốc và gửi minimal-diff SendInput
+        sync_foreground_window();
         bool clear_url_selection =
             hook_config_.fix_browser_url_autocomplete &&
-            is_browser_window_.load(std::memory_order_relaxed) &&
-            in_browser_address_bar_.load(std::memory_order_relaxed);
+            is_browser_window_.load(std::memory_order_relaxed);
 
         send_replacement(res.backspaces, res.replacement, clear_url_selection);
         return 1;
@@ -544,8 +580,11 @@ LRESULT HookManager::handle_keyboard(WPARAM wParam, const KBDLLHOOKSTRUCT* kb) {
     if (is_boundary_key) {
         KeyProcessResult ac = engine_.check_auto_correct_on_boundary(vk == VK_SPACE);
         if (ac.modified) {
+            sync_foreground_window();
             bool shift_held = is_key_down_async(VK_LSHIFT) || is_key_down_async(VK_RSHIFT);
-            bool clear_url_selection = hook_config_.fix_browser_url_autocomplete && in_url_bar;
+            bool clear_url_selection =
+                hook_config_.fix_browser_url_autocomplete &&
+                is_browser_window_.load(std::memory_order_relaxed);
             send_replacement(ac.backspaces, ac.replacement, clear_url_selection,
                              static_cast<WORD>(vk), shift_held);
             return 1;

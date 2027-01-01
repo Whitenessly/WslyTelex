@@ -27,7 +27,7 @@ Write-Host "1/4 Backing up dev to private repo..." -ForegroundColor Cyan
 git push private dev
 if ($LASTEXITCODE -ne 0) { throw "Push dev to private failed." }
 
-Write-Host "2/4 Merging dev -> main (excluding dev-only AGENTS.md from public release)..." -ForegroundColor Cyan
+Write-Host "2/4 Merging dev -> main (excluding dev-only files from public release)..." -ForegroundColor Cyan
 git checkout main
 if ($LASTEXITCODE -ne 0) { throw "Checkout main failed." }
 
@@ -38,8 +38,8 @@ if ($LASTEXITCODE -ne 0) {
     throw "Merge dev into main failed."
 }
 
-# Đảm bảo AGENTS.md chỉ tồn tại ở nhánh dev (private), không bao giờ lọt vào main / public release
-git rm -f --ignore-unmatch AGENTS.md | Out-Null
+# Đảm bảo các tệp chỉ dành cho dev không bao giờ lọt vào main / public release
+git rm -f --ignore-unmatch AGENTS.md CHANGELOG_DEV.md publish-release.ps1 | Out-Null
 
 git commit -m "Release $Tag"
 if ($LASTEXITCODE -ne 0) {
